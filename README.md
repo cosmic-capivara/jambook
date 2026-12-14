@@ -1,3 +1,5 @@
+<p align="center"><img src="icon-192.png" alt="Jambook" width="96"></p>
+
 # 🎸 Jambook
 
 **A clean chord reader for guitar players.** Free, ad-free, works offline.
