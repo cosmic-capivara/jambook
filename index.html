@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 html,button{touch-action:manipulation}
 button{transition:transform .35s cubic-bezier(.22,1,.36,1),background-color .25s ease,color .25s ease,opacity .25s ease;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.96);transition-duration:.1s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}</style></head><body>
+input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.bar{display:grid!important;grid-template-columns:1fr auto;gap:8px 10px!important;justify-content:stretch!important}body .bar .g{gap:6px}body .bar .g:nth-child(odd){justify-self:start}body .bar .g:nth-child(even){justify-self:end}body .bar button{min-width:42px;padding:0 9px;white-space:nowrap}body .bar .k{min-width:40px}@media(max-width:350px){.bar{padding-left:8px!important;padding-right:8px!important;gap:8px 6px!important}body .bar small{display:none}body .bar .g{gap:4px}body .bar button{min-width:36px;padding:0 7px;font-size:14px}body .bar .k{min-width:26px;font-size:16px}}@media(min-width:620px){.bar{display:flex!important;flex-wrap:nowrap;justify-content:center!important;gap:20px!important}}</style></head><body>
 
 <style>
 header{display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
@@ -165,8 +165,9 @@ details{margin-top:28px;color:var(--mute);font-size:14px}details textarea{width:
   <div id="song"></div>
   <div class="bar">
     <div class="g"><small>Tom</small><button id="tDn" type="button" aria-label="Meio tom abaixo">−½</button><span class="k" id="key">–</span><button id="tUp" type="button" aria-label="Meio tom acima">+½</button></div>
-    <div class="g"><button id="fDn" type="button" aria-label="Diminuir letra">A−</button><button id="fUp" type="button" aria-label="Aumentar letra">A+</button><button id="chT" type="button" aria-pressed="true">Acordes</button></div>
+    <div class="g"><button id="fDn" type="button" aria-label="Diminuir letra">A−</button><button id="fUp" type="button" aria-label="Aumentar letra">A+</button></div>
     <div class="g"><button id="play" type="button">▶ Rolar</button><button id="sDn" type="button" aria-label="Rolar mais devagar">−</button><span class="k" id="spdV" aria-label="Velocidade">2</span><button id="sUp" type="button" aria-label="Rolar mais rápido">+</button><input id="spd" type="hidden" value="2"></div>
+    <div class="g"><button id="chT" type="button" aria-pressed="true">Acordes</button></div>
   </div>
 </section>
 
