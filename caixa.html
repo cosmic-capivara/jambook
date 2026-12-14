@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Jambook · Caixa de sugestões</title>
+<style>
+body{font:16px/1.45 -apple-system,system-ui,sans-serif;margin:0;background:#f6f4f1;color:#222}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e1dc;padding:14px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}h1 b{color:#c8322a}
+.f button{border:1px solid #ddd;background:#fff;border-radius:99px;padding:6px 12px;font-size:14px}.f button[aria-pressed=true]{background:#222;color:#fff;border-color:#222}
+main{max-width:720px;margin:0 auto;padding:12px}
+.c{background:#fff;border:1px solid #e5e1dc;border-radius:14px;padding:14px;margin:10px 0}
+.h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#777}
+.m{white-space:pre-wrap;margin:8px 0;font-size:16px}
+.s{font-size:14px;background:#f6f4f1;border-radius:10px;padding:8px 10px;margin-top:8px}
+.s pre{white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto}
+.row{display:flex;gap:8px;margin-top:10px}.row button{border:1px solid #ddd;background:#fff;border-radius:10px;padding:6px 12px;font-size:14px}
+.del{color:#c8322a}.ua{font-size:11px;color:#aaa;margin-top:6px}
+#login{max-width:360px;margin:60px auto;text-align:center}#login input{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:10px;box-sizing:border-box}
+.empty{text-align:center;color:#888;margin:40px}
+</style></head><body>
+<div id="login" hidden><h1>Caixa de sugestões</h1><p>Cole a chave de acesso:</p><input id="k" autocomplete="off"><p><button id="go">Entrar</button></p></div>
+<div id="app" hidden><header><h1><b>Jam</b>book · Sugestões <span id="n"></span></h1><div class="f" id="f"></div></header><main id="list"></main></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={ideia:'💡 Ideia',bug:'🐞 Problema',amor:'❤️ Elogio',cifra:'🎸 Cifra com problema'};
+let K=location.hash.slice(1);try{if(K)localStorage.setItem('jbk',K);else K=localStorage.getItem('jbk')||''}catch(e){}
+if(location.hash)history.replaceState(null,'',location.pathname);
+let items=[],flt='';
+async function load(){const r=await fetch('/api/feedback?k='+encodeURIComponent(K),{cache:'no-store'});if(r.status===403){$('login').hidden=false;$('app').hidden=true;return}
+  const d=await r.json();items=d.items||[];$('app').hidden=false;$('login').hidden=true;draw()}
+function draw(){const cnt=k=>items.filter(i=>!k||i.k===k).length;
+  $('f').innerHTML=[['','Todas'],['ideia','💡'],['bug','🐞'],['cifra','🎸'],['amor','❤️']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${flt===k}">${l} ${cnt(k)}</button>`).join('');
+  const L=items.filter(i=>!flt||i.k===flt);$('n').textContent='';
+  $('list').innerHTML=L.map(i=>`<div class="c"><div class="h"><span>${IC[i.k]||'💬'}</span><span>${new Date(i.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${esc(i.cc)} · ${esc(i.lang)}</span></div>
+  ${i.m?`<div class="m">${esc(i.m)}</div>`:''}${i.c?`<div>📇 <b>${esc(i.c)}</b></div>`:''}
+  ${i.song?`<div class="s">🎵 <b>${esc(i.song.t)}</b> ${esc(i.song.a)}${i.song.nc?' · (texto original ligado)':''}${i.song.x?`<details><summary>Ver texto colado</summary><pre>${esc(i.song.x)}</pre></details>`:''}</div>`:''}
+  <div class="ua">${esc(i.v)} · ${esc(i.ua)}</div>
+  <div class="row">${i.song&&i.song.x?`<button data-cp="${i.id}">Copiar texto da cifra</button>`:''}<button class="del" data-del="${i.id}">Apagar</button></div></div>`).join('')||'<p class="empty">Nenhuma mensagem ainda.</p>'}
+$('f').onclick=e=>{const b=e.target.closest('button');if(b){flt=b.dataset.k;draw()}};
+$('list').onclick=async e=>{const d=e.target.dataset;
+  if(d.cp){const i=items.find(x=>x.id===d.cp);navigator.clipboard.writeText(i.song.x);e.target.textContent='Copiado ✓'}
+  if(d.del){if(e.target.textContent!=='Toque para confirmar'){e.target.textContent='Toque para confirmar';return}
+    await fetch('/api/feedback?k='+encodeURIComponent(K)+'&id='+encodeURIComponent(d.del),{method:'DELETE'});items=items.filter(x=>x.id!==d.del);draw()}};
+$('go').onclick=()=>{K=$('k').value.trim();try{localStorage.setItem('jbk',K)}catch(e){}load()};
+load();
+</script></body></html>
