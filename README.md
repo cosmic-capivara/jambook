@@ -2,7 +2,7 @@
 
 **A clean chord reader for guitar players.** Free, ad-free, works offline.
 
-👉 **Use it:** [jambook-app.netlify.app](https://jambook-app.netlify.app)
+👉 **Use it:** [jambook.pages.dev](https://jambook.pages.dev)
 
 ## Features
 - Paste a chord sheet from your favorite site (Ultimate Guitar, Cifra Club…) with a one-tap bookmark button

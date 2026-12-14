@@ -390,4 +390,10 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 lib();
 }
 </script>
+<script>
+if(/netlify\.app$/.test(location.hostname)){const pt=LG==='pt',d=document.createElement('div');
+d.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;background:#ff8a3d;color:#1b1229;padding:12px 14px;border-radius:14px;font:600 14px/1.4 system-ui;box-shadow:0 6px 24px #0006';
+d.innerHTML=(pt?'🎸 O Jambook mudou de endereço! Faça o <b>backup das músicas</b> (na Biblioteca, lá embaixo) e instale de novo pelo novo link:':'🎸 Jambook has moved! Download a <b>song backup</b> (bottom of the Library) and reinstall from the new link:')+' <a href="https://jambook.pages.dev" style="color:#1b1229;text-decoration:underline">jambook.pages.dev</a>';
+document.body.appendChild(d)}
+</script>
 </body></html>
