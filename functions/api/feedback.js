@@ -1,5 +1,5 @@
 // Jambook feedback inbox. Needs a KV binding named FB.
-// Optional: TG_TOKEN + TG_CHAT env vars send each message to Telegram.
+// Optional: NTFY_TOPIC env var sends a push notification via ntfy.sh for each message.
 const ADMIN_SHA = '7db790abc8984b75f8b57969dd6fd06db3e86e1761135f6e03973f86d9d88a1c';
 const CORS = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 const J = (o, st=200) => new Response(JSON.stringify(o), {status:st, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...CORS}});
@@ -23,10 +23,10 @@ export async function onRequestPost({request, env}) {
   const rec = {id, at:new Date(now).toISOString(), k:cut(b.k,10), m, c:cut(b.c,200), song, v:cut(b.v,20), lang:cut(b.lang,5),
     ua:cut(request.headers.get('User-Agent'),300), cc:(request.cf&&request.cf.country)||''};
   await env.FB.put(id, JSON.stringify(rec));
-  if (env.TG_TOKEN && env.TG_CHAT) {
-    const ic = {ideia:'💡', bug:'🐞', amor:'❤️', cifra:'🎸'}[rec.k] || '💬';
-    const txt = ic + ' Jambook\n\n' + (m || '(sem texto)') + (song ? '\n\n🎵 ' + song.t + (song.a?' — '+song.a:'') : '') + (rec.c ? '\n📇 ' + rec.c : '') + '\n\n' + rec.cc + ' · ' + rec.lang;
-    try { await fetch('https://api.telegram.org/bot'+env.TG_TOKEN+'/sendMessage', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chat_id:env.TG_CHAT, text:txt.slice(0,4000)})}) } catch {}
+  if (env.NTFY_TOPIC) {
+    const ic = {ideia:'💡 Ideia', bug:'🐞 Problema', amor:'❤️ Elogio', cifra:'🎸 Cifra com problema'}[rec.k] || '💬 Mensagem';
+    const msg = (m || '(sem texto)') + (song ? '\n\n🎵 ' + song.t + (song.a?' — '+song.a:'') : '') + (rec.c ? '\n📇 ' + rec.c : '') + '\n' + rec.cc + ' · ' + rec.lang;
+    try { await fetch('https://ntfy.sh/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({topic:env.NTFY_TOPIC, title:'Jambook · ' + ic, message:msg.slice(0,3500), click:'https://jambook.pages.dev/caixa'})}) } catch {}
   }
   return J({ok:true});
 }
