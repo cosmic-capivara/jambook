@@ -27,7 +27,7 @@ export async function onRequestGet({ request }) {
       cf: { cacheTtl: 3600, cacheEverything: true }
     });
   } catch (e) { return err(502, 'fetch-failed') }
-  if (!r.ok) return err(502, 'status-' + r.status);
+  if (!r.ok) { const t = (await r.text()).slice(0, 200).replace(/\s+/g, ' '); return err(502, 'status-' + r.status + ' server=' + (r.headers.get('server') || '') + ' cfray=' + (r.headers.get('cf-ray') ? 1 : 0) + ' ' + t) }
   const ct = r.headers.get('content-type') || '';
   if (!/html|xml|text\/plain/i.test(ct)) return err(415, 'not-html');
   const len = +r.headers.get('content-length') || 0;
