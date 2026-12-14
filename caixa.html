@@ -41,5 +41,6 @@ $('list').onclick=async e=>{const d=e.target.dataset;
   if(d.del){if(e.target.textContent!=='Toque para confirmar'){e.target.textContent='Toque para confirmar';return}
     await fetch('/api/feedback?k='+encodeURIComponent(K)+'&id='+encodeURIComponent(d.del),{method:'DELETE'});items=items.filter(x=>x.id!==d.del);draw()}};
 $('go').onclick=()=>{K=$('k').value.trim();try{localStorage.setItem('jbk',K)}catch(e){}load()};
+addEventListener('hashchange',()=>location.reload());
 load();
 </script></body></html>
