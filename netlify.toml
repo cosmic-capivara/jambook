@@ -1,9 +1,0 @@
-# Always fetch the newest app shell so updates reach phones quickly
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
-[[headers]]
-  for = "/index.html"
-  [headers.values]
-    Cache-Control = "no-cache"
