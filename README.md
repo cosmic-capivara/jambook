@@ -24,4 +24,4 @@
 Jambook doesn't host any chord sheets. Each user copies sheets from sites they use, for personal use.
 
 ---
-Made by **[Lazy Capivara](https://github.com/lazy-capivara)** 🦫 · [Support on Ko-fi](https://ko-fi.com/lazycapivara) ☕
+Made by **[Cosmic Capivara](https://github.com/lazy-capivara)** 🦫 · [Support on Ko-fi](https://ko-fi.com/lazycapivara) ☕
