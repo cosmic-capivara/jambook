@@ -249,7 +249,7 @@ function pairHTML(T,nx){const W=[],X=[];let m;const re=/\S+/g;while(m=re.exec(nx
   return W.map(w=>{if(!w.c.length)return esc(w.s);let h=esc(w.s.slice(0,w.c[0].o));
     w.c.forEach((c,j)=>{h+=blk(c.t,w.s.slice(c.o,j+1<w.c.length?w.c[j+1].o:undefined))});return `<span class="w">${h}</span>`}).concat(X.map(t=>blk(t,''))).join(' ')}
 function render(){const k=cur.tr||0;let key='';const A=[];
-  const R=[];for(let l of cur.x.replace(/\r/g,'').replace(/[​-‍﻿]/g,'').split('\n')){l=l.replace(/\[\/?(ch|tab)\]/g,'').replace(/\t/g,'    ');const w=/\S\s+$/.test(l);l=l.replace(/\s+$/,'').replace(/\s*\*+$/,'');
+  const R=[],LL=cur.x.replace(/\r/g,'').replace(/[​-‍﻿]/g,'').split('\n'),nx2=(A,i)=>{let j=i+1;while(j<A.length&&!A[j].trim())j++;return A[j]||''};let inTab=0;for(let l of LL.filter((l,i)=>{if(/^\s*\[\s*tab\b[^\]]*\]\s*$/i.test(l)){inTab=1;return false}if(/^\s*\[[^\]]+\]/.test(l)||SEC.test(l))inTab=0;return !inTab}).filter((l,i,A)=>!(/^\s*(parte|part)\s+\d+\s+(de|of)\s+\d+\s*$/i.test(l)||/^\s*(composição|colaboração|revisão)\b/i.test(l)||(l.trim()&&isChordLine(cl(l))&&isTab(nx2(A,i)))))){l=l.replace(/\[\/?(ch|tab)\]/g,'').replace(/\t/g,'    ');const w=/\S\s+$/.test(l);l=l.replace(/\s+$/,'').replace(/\s*\*+$/,'');
     {const m=l.match(/^\s*(\[[^\]]+\]|(?:intro|solo|riff|outro|final|ponte|bridge|interl[uú]dio|interlude|instrumental|base)\s*\d*\s*:)\s+(\S.*)$/i);if(m&&!CH.test(m[1].slice(1,-1))&&isChordLine(cl(m[2]))){R.push({l:'['+m[1].trim().replace(/^\[|\]$/g,'').replace(/:$/,'')+']',w:false});R.push({l:m[2],w});continue}}
     if(SEC.test(l))l='['+l.trim().replace(/:$/,'')+']';
     if(isLeg(l)||junk(l))continue;const ip=inl(l);if(ip){R.push({l:ip[0],w:false});if(ip[1].trim())R.push({l:ip[1],w});continue}R.push({l,w})}
