@@ -177,7 +177,7 @@ with sync_playwright() as p:
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(400)
     ok('ios plain return -> nothing', pg.is_hidden('#sheet'))
     pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-    ok('ios other sheet -> shortcut first, JAMBOOK button as a link', pg.locator('#sheet button[data-a=guide]').count() == 1 and pg.locator('#sheet button[data-a=scu]').count() == 1 and pg.locator('#sheet button[data-a=jbfirst]').count() == 1 and pg.locator('#sheet button[data-a=paste]').count() == 1)
+    ok('ios other sheet -> one shortcut sheet, JAMBOOK button as a link', pg.locator('#sheet ol.sc li').count() == 3 and pg.locator('#sheet a.big').count() == 1 and pg.locator('#sheet button[data-a=jbfirst]').count() == 1)
     pg.screenshot(path='/tmp/n_other_ios.png')
     res.append('ios errors: ' + json.dumps(errs)); c.close()
     b.close()
