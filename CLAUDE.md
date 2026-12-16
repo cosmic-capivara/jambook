@@ -104,3 +104,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 2. Bump `jambook-vNN` in `sw.js` (and `TIMG`'s `?v=` if screenshots changed).
 3. Commit and push to `main`. Cloudflare deploys in ~1 minute; users get it on the next app open.
 4. If the release adds a Pages Function binding or env var, set it in the Cloudflare dashboard (Workers & Pages → jambook → Settings) and redeploy.
+
+## Tom/Capo anotados e arrastar no setlist (v64)
+- Editar cifra tem campos **Tom** (`s.k`, anotação livre; não mexe nos acordes) e **Capo** (`s.cp`, número; vazio = 0 = sem capo). `songMeta(s)` usa `s.k||autoMeta.key` e `s.cp` se definido, senão o capo detectado no texto. Placeholder do Tom mostra o tom padrão. Autosave ao sair para a Biblioteca inclui os dois.
+- Setlist: segurar ~320 ms numa música levanta o item (escala + sombra) e dá para arrastar; os vizinhos deslizam (transform .22s); rola sozinho perto das bordas; soltar reordena `sl.ids`. Toque e mouse. As setas ▲▼ continuam.
