@@ -111,6 +111,33 @@ with sync_playwright() as p:
     ok('ios short full song with title -> plays (not flagged partial)', pg.is_visible('#vPlay'))
     res.append('ios errors: ' + json.dumps(errs)); c.close()
 
+    # iPhone: back in the app after copying elsewhere (e.g. the "Copiar cifra" shortcut) -> paste pill
+    c = ctx(b, IOS, ['clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
+    pg.goto(BASE); pg.wait_for_timeout(1300)
+    ok('ios open -> paste pill', pg.is_visible('#cpill') and pg.is_hidden('#sheet'))
+    pg.screenshot(path='/tmp/f_pill.png')
+    pg.click('#cpill .cpx'); pg.wait_for_timeout(200)
+    ok('pill closes', pg.locator('#cpill').count() == 0)
+    vis(pg, True); vis(pg, False); pg.wait_for_timeout(600)
+    ok('quick app switch -> no pill', pg.locator('#cpill').count() == 0)
+    vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
+    ok('return after a while -> pill', pg.is_visible('#cpill'))
+    pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", OTHER)
+    pg.click('#cpill .cpb'); pg.wait_for_timeout(500)
+    ok('pill tap -> song opens', pg.is_visible('#vPlay') and 'Chuva no Telhado' in pg.inner_text('#pT') and pg.locator('#cpill').count() == 0)
+    pg.go_back(); pg.wait_for_timeout(300)
+    vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{navigator.clipboard.readText=()=>Promise.reject(new Error('NotAllowed'))}")
+    pg.click('#cpill .cpb'); pg.wait_for_timeout(400)
+    ok('pill, paste refused -> paste box', pg.is_visible('#pbox'))
+    res.append('ios pill errors: ' + json.dumps(errs)); c.close()
+    # Android with permission granted: automatic offer, no pill
+    c = ctx(b, AND, ['clipboard-read', 'clipboard-write']); pg = c.new_page()
+    pg.goto(BASE); pg.wait_for_timeout(1300)
+    ok('android granted -> no pill', pg.locator('#cpill').count() == 0)
+    c.close()
+
     # iOS installed app: still jumps to Safari
     c = ctx(b, IOS, [], standalone=True); pg = c.new_page()
     pg.goto(BASE); pg.wait_for_timeout(300)

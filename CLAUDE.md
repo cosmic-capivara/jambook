@@ -33,6 +33,8 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Step 2 is one sentence: hold the lyrics → "Copiar toda a cifra".
   - `setPend()` stores the pending add in `localStorage['jb.pend']` (time + `lastQ`), so it survives iOS reloading the app while the user is in Safari. On return (or on load within 20 min), `onBack()` reads the clipboard if permission is granted; otherwise `quickPaste()`: Android/desktop with permission still undecided get a one-tap "Colar" button (after "Permitir" once, later imports are automatic); iPhone gets the paste box.
   - `offerClip()`: with permission granted, a new chord sheet in the clipboard is offered ("Você copiou uma cifra") when the app opens or comes back, even without a search. Shown once per clipboard content (`jb.clipno`).
+  - `onReturn()`: back in the app (hidden ≥3 s) or on open, with no pending search: permission granted → `offerClip()`; otherwise on iPhone/Android a top pill "📋 Colar cifra copiada" (`clipPill()`, 20 s, ×). Tapping it calls `readText()` (iPhone shows its own "Colar" bubble) → `takeText`; refused → `quickPaste()`. This is the return path for the "Copiar cifra" shortcut.
+  - `takeText` refuses pasted code (`javascript:`, `querySelector`, `=>{`, `completion(`) with a toast.
   - On iPhone, the search jumps to Safari (`x-safari-https:`) only from the installed app (`STD`); in Safari it opens a new tab.
   - Direct entry without paste: `rcvHash()` imports `#add=<encoded text>` on load and on `hashchange`. The JAMBOOK bookmarklet built in a browser tab (`JBU` = app URL, empty when `STD`) shows **Abrir no Jambook**, which navigates to `JBU#add=…`; built in the installed app it only copies (on iPhone the installed app's storage is separate from Safari, so a link would land in Safari's copy). The `jbUse()` walkthrough captions follow that mode.
   - A `storage` listener reloads `S` when another tab saves, so an old tab never overwrites a song added elsewhere.
@@ -90,7 +92,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_junk.py`: junk lines removed, lyrics kept.
 - `test_crop.py`: page-dump crop (ads in the middle, lyric-only verses, long clean songs).
 - `test_direct.py`: JAMBOOK button "Abrir no Jambook" on another origin, `#add=` (incl. same-tab hash change), Android share instructions per platform, shared page dump, tab sync, shortcut recipe in sync with `EX`.
-- `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, copied-chords offer, iOS Safari vs installed app.
+- `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, code paste refused, copied-chords offer, paste pill on return, iOS Safari vs installed app.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
 
