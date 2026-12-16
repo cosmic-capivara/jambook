@@ -10,8 +10,7 @@ def ok(name, cond):
     res.append(('OK ' if cond else 'FAIL ') + name)
 
 def openPaste(pg):
-    pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(150)
-    if pg.locator('#sheet button[data-a=jbuse]').count(): pg.click('#sheet button[data-a=jbuse]'); pg.wait_for_timeout(150)
+    pg.click('#bNew');
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
@@ -22,30 +21,11 @@ with sync_playwright() as p:
         pg = c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(400)
-        # library tutorial button -> guide (iPhone only now)
-        if tag=='and':
-            pg.click('#inst'); pg.wait_for_timeout(200); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-            ok('and other-site = select all, no guide', 'Selecionar tudo' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=guide]').count()==0)
-            pg.evaluate('closeSheet()')
-        if tag=='ios':
-            pg.click('#inst'); pg.wait_for_timeout(300); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=jbfirst]'); pg.click('#sheet button[data-a=g]'); pg.wait_for_timeout(300)
-            steps = []
-            for i in range(6):
-                steps.append(pg.inner_text('#sheet h4') + ' [' + pg.inner_text('#sheet .sub') + ']')
-                if i == 0: pg.screenshot(path=f'/tmp/g_{tag}_0.png')
-                nxt = pg.locator('#sheet button[data-a=g]', has_text='Próximo')
-                if nxt.count() == 0: break
-                nxt.click(); pg.wait_for_timeout(200)
-            pg.screenshot(path=f'/tmp/g_{tag}_last.png')
-            res.append(tag + ' guide: ' + ' | '.join(steps))
-            pg.locator('#sheet button[data-a=g]', has_text='Voltar').click(); pg.wait_for_timeout(150)
-            ok(tag + ' back works', pg.inner_text('#sheet .sub').endswith(str(len(steps)-1)+' / '+str(len(steps))))
-            pg.evaluate('closeSheet()'); pg.wait_for_timeout(200)
-            # copy code step
-            pg.click('#inst'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=jbfirst]'); pg.click('#sheet button[data-a=g]'); pg.click('#sheet button[data-a=bm]'); pg.wait_for_timeout(300)
-            bm = pg.evaluate('navigator.clipboard.readText()')
-            ok(tag + ' code copied', bm.startswith('javascript:(()=>{') and '#' not in bm)
-            pg.evaluate('closeSheet()')
+        # one way to add: search -> copy all -> back. No other paths, no setup tutorials.
+        pg.click('#inst'); pg.wait_for_timeout(300)
+        ok(tag + ' add sheet = one path (3 steps, paste, manual)', pg.locator('#sheet ol.how > li').count() == 3 and 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=paste]').count() == 1 and pg.locator('#sheet button[data-a=manual]').count() == 1 and pg.locator('#sheet [data-a=other], #sheet [data-a=guide], #sheet [data-a=jbfirst]').count() == 0 and 'JAMBOOK' not in pg.inner_text('#sheet'))
+        ok(tag + ' step 3 per platform', ('Colar' if tag == 'ios' else 'entra sozinha') in pg.inner_text('#sheet ol.how > li:nth-child(3)'))
+        pg.evaluate('closeSheet()')
         # + Nova -> sheet
         openPaste(pg); pg.wait_for_timeout(300)
         pg.screenshot(path=f'/tmp/add_{tag}.png')
@@ -69,7 +49,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'/tmp/play_{tag}.png')
         # manual
         pg.go_back(); pg.wait_for_timeout(300)
-        pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(300)
+        pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(300)
         ok(tag + ' manual editor', pg.is_visible('#vEdit') and pg.input_value('#fX') == '')
         pg.click('#fCancel'); pg.wait_for_timeout(300)
         # delete + undo toast (previously broken)
@@ -88,12 +68,12 @@ with sync_playwright() as p:
         ok(tag + ' CC render has intro', 'Intro' in txt and 'C7M Am7 Bm7 Em' in txt and 'Sol na jane' in txt)
         pg.go_back(); pg.wait_for_timeout(300)
         # manual paste into textarea also detects CC format
-        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
+        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
         pg.focus('#fX'); pg.keyboard.press('Control+V'); pg.wait_for_timeout(300)
         ok(tag + ' textarea paste parsed', pg.input_value('#fT') == 'Noite de Viola' and pg.input_value('#fX').startswith('Tom: Em'))
         pg.click('#fCancel'); pg.wait_for_timeout(200)
         # typing by hand is not hijacked
-        pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
+        pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
         pg.fill('#fT','Minha'); pg.type('#fX','Linha um\nLinha dois\n\nTom: G\nG C\n')
         ok(tag + ' typing untouched', pg.input_value('#fT') == 'Minha' and pg.input_value('#fX').startswith('Linha um'))
         pg.click('#fCancel'); pg.wait_for_timeout(200)
@@ -126,10 +106,8 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(400)
     res.append('en inst: ' + pg.inner_text('#inst'))
-    pg.click('#inst'); pg.wait_for_timeout(300); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-    res.append('en desk other: ' + pg.inner_text('#sheet').replace('\n',' | '))
-    ok('desktop other = Ctrl+A', 'Ctrl+A' in pg.inner_text('#sheet'))
-    pg.screenshot(path='/tmp/g_desk.png')
+    pg.click('#inst'); pg.wait_for_timeout(300)
+    ok('en desktop add sheet = select all -> copy', 'Select all' in pg.inner_text('#sheet') and pg.locator('#sheet [data-a=other]').count() == 0)
     pg.evaluate('closeSheet()'); openPaste(pg); pg.wait_for_timeout(300)
     res.append('en add: ' + pg.inner_text('#sheet').replace('\n', ' | '))
     ok('en search UG', 'ultimate-guitar.com' in pg.evaluate("SEARCH('wonderwall')"))

@@ -106,7 +106,9 @@ with sync_playwright() as p:
     ok('ios safari -> new tab, app stays', pg.url.startswith(BASE) and not np.value.url.startswith('x-safari'))
     np.value.close()
     pg.reload(); pg.wait_for_timeout(1200)
-    ok('ios reload -> paste box', pg.is_visible('#pbox'))
+    ok('ios reload -> Colar button', pg.is_visible('#sheet button.big[data-a=paste]'))
+    pg.click('#sheet button.big[data-a=paste]'); pg.wait_for_timeout(300)  # paste refused -> box fallback
+    ok('ios Colar refused -> paste box', pg.is_visible('#pbox'))
     pg.fill('#pbox', FULL); pg.wait_for_timeout(500)
     ok('ios short full song with title -> plays (not flagged partial)', pg.is_visible('#vPlay'))
     res.append('ios errors: ' + json.dumps(errs)); c.close()
@@ -138,45 +140,24 @@ with sync_playwright() as p:
     ok('android granted -> no pill', pg.locator('#cpill').count() == 0)
     c.close()
 
-    # iPhone: Copiar Cifra shortcut sheet = checklist (install, Settings, use); survives trips to Settings
+    # iPhone: one path. Add sheet -> leave for the chord site -> back = one big "Colar" button (iOS shows its own bubble)
     for sa in (False, True):
-        c = ctx(b, IOS, ['clipboard-write'], standalone=sa); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        c = ctx(b, IOS, ['clipboard-read', 'clipboard-write'], standalone=sa); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
         pg.goto(BASE); pg.wait_for_timeout(1200)
         if pg.locator('#cpill').count(): pg.click('#cpill .cpx')
         tag = 'ios app' if sa else 'ios safari'
         pg.click('#bNew'); pg.wait_for_timeout(200)
-        ok(tag + ' + Nova: site copy-all step + paste button', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=paste]').count() == 1)
-        pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-        t = pg.inner_text('#sheet'); a = pg.locator('#scI'); href = a.get_attribute('href'); tgt = a.get_attribute('target')
-        ok(tag + ' checklist: install first, then Settings, then use', pg.locator('#sheet ol.sc li').count() == 3 and t.index('Instalar atalho') < t.index('Permitir Executar Scripts') < t.index('Copiar Cifra') and 'Próximo' not in t)
-        ok(tag + ' install link', 'icloud.com/shortcuts/' in href and (href.startswith('x-safari-https:') if sa else (href.startswith('https:') and tgt == '_blank')))
-        pg.evaluate("document.getElementById('scI').addEventListener('click',e=>e.preventDefault())")
-        pg.click('#scI')
-        # trip to Settings and back (twice): the checklist stays, install is ticked, no paste box replaces it
-        for _ in range(2):
-            vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
-        ok(tag + ' back from Settings -> checklist still there, install ticked', pg.locator('#sheet ol.sc').count() == 1 and pg.locator('#pbox').count() == 0 and pg.inner_text('#scI').startswith('✓') and pg.locator('#cpill').count() == 0)
-        if not sa: pg.screenshot(path='/tmp/f_sc_sheet.png')
-        # first successful copy -> from then on, only the one-line "how to use"
-        pg.evaluate("t=>takeText(t)", 'CNP|Chuva no Telhado|Outra Banda\nTom: G\n\nG          C\n   Pinga a chuva no telhado\nD          G\n   Canto baixo pro meu lado\n'); pg.wait_for_timeout(400)
-        ok(tag + ' shortcut copy -> plays', pg.is_visible('#vPlay'))
-        pg.go_back(); pg.wait_for_timeout(300)
-        pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-        ok(tag + ' after it worked -> one line, no checklist', pg.locator('#sheet ol.sc').count() == 0 and 'Copiar Cifra' in pg.inner_text('#sheet .sc1') and pg.locator('#sheet button[data-a=scfull]').count() == 1)
-        pg.click('#sheet button[data-a=scfull]'); pg.wait_for_timeout(200)
-        ok(tag + ' reinstall link -> checklist', pg.locator('#sheet ol.sc').count() == 1)
-        pg.click('#sheet button[data-a=jbfirst]'); pg.click('#sheet button[data-a=g]'); pg.wait_for_timeout(200)
-        ok(tag + ' JAMBOOK guide intact', '1 / 6' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=bm]').count() == 1)
-        res.append(tag + ' shortcut errors: ' + json.dumps(errs)); c.close()
-    # English iPhone: add sheet step 2 = Share -> Copiar Cifra, its link opens the same sheet
-    c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=IOS, locale='en-US', has_touch=True)
-    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
-    pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(300); pg.click('#bNew'); pg.wait_for_timeout(200)
-    ok('ios en add sheet -> Share -> Copiar Cifra', 'Copiar Cifra' in pg.inner_text('#sheet') and 'JAMBOOK' not in pg.inner_text('#sheet'))
-    pg.click('#sheet button[data-a=guide]'); pg.wait_for_timeout(200)
-    ok('ios en install link -> shortcut sheet', pg.locator('#sheet ol.sc li').count() == 3 and 'Allow Running Scripts' in pg.inner_text('#sheet'))
-    c.close()
+        t = pg.inner_text('#sheet')
+        ok(tag + ' add sheet: copy-all, back + Colar, paste button', 'COPIAR TODA A CIFRA' in t and 'Colar' in pg.inner_text('#sheet ol.how > li:nth-child(3)') and pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
+        if not sa: pg.screenshot(path='/tmp/f_ios_add.png')
+        vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
+        ok(tag + ' back -> one Colar button', pg.locator('#sheet button.big[data-a=paste]').count() == 1 and 'Voltou' in pg.inner_text('#sheet h4') and pg.locator('#pbox').count() == 0)
+        # a CNP copy (the owner's old shortcut / JAMBOOK button) still imports silently
+        pg.evaluate("t=>navigator.clipboard.writeText(t)", 'CNP|Chuva no Telhado|Outra Banda\nTom: G\n\nG          C\n   Pinga a chuva no telhado\nD          G\n   Canto baixo pro meu lado\n')
+        pg.click('#sheet button.big[data-a=paste]'); pg.wait_for_timeout(500)
+        ok(tag + ' Colar -> plays with title', pg.is_visible('#vPlay') and 'Chuva no Telhado' in pg.inner_text('#pT'))
+        res.append(tag + ' errors: ' + json.dumps(errs)); c.close()
 
     # iOS installed app: still jumps to Safari
     c = ctx(b, IOS, [], standalone=True); pg = c.new_page()

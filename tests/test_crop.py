@@ -38,13 +38,12 @@ with sync_playwright() as p:
         for mode in ('paste', 'saved'):
             pg.evaluate('closeSheet()')
             if mode == 'paste':   # through the paste box on the "other site" sheet
-                pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(150)
-                if pg.locator('#sheet button[data-a=jbuse]').count(): pg.click('#sheet button[data-a=jbuse]')
+                pg.click('#bNew');
                 pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(200)
                 pg.fill('#pbox', T); pg.wait_for_timeout(500)
                 if pg.is_visible('#nmT'): pg.fill('#nmT', 'X'); pg.click('#nmf .big'); pg.wait_for_timeout(300)
             else:                 # saved raw, cleaned at display
-                pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=manual]')
+                pg.click('#bNew'); pg.click('#sheet button[data-a=manual]')
                 pg.fill('#fT', 'X'); pg.fill('#fX', T); pg.click('#fSave'); pg.wait_for_timeout(400)
             flat = pg.evaluate("[...document.querySelectorAll('#song .ln')].map(d=>{const c=d.cloneNode(true);c.querySelectorAll('i').forEach(i=>i.remove());return c.textContent}).join(' ')").replace(' ', '').replace('\xa0', '')
             miss = [k for k in checks[name] if k.replace(' ', '') not in flat]

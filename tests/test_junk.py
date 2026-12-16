@@ -29,8 +29,7 @@ with sync_playwright() as p:
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(os.environ.get('JB_BASE','http://localhost:8765/')); pg.wait_for_timeout(300)
     pg.evaluate('t=>navigator.clipboard.writeText(t)', TEXT)
-    pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(150)
-    if pg.locator('#sheet button[data-a=jbuse]').count(): pg.click('#sheet button[data-a=jbuse]')
+    pg.click('#bNew');
     pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(600)
     out = pg.inner_text('#song'); flat = ' '.join(out.split())
     leaked = [j for j in JUNK if ' '.join(j.split()) in flat or (':' in j and len(j.split(':')[0])>2 and j.split(':')[0] in out.split('\n'))]
