@@ -57,7 +57,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 - **Player**:
   - The header (Biblioteca, + Nova) is `position:fixed` in a song (`body:has(#vPlay.on)`, space reserved by `--hh`): it hides on scroll down / auto-scroll (`.hid`) and comes back on scroll up. `sticky` does not work here because of `body{overflow-x:hidden}`.
   - The bottom bar fits itself to the screen (`--bs` scale var, ResizeObserver).
-  - Auto-scroll, transpose (±½), A−/A+, chords on/off.
+  - Auto-scroll, transpose (±½), A−/A+, chords on/off. Auto-scroll stops by itself when the last lyric line is above the bottom bar (`songEnd()`; the bar is `position:fixed`, so check `getClientRects()`, not `offsetParent`) or when scrolling stops moving.
   - Inside a setlist there is a prev/next strip and a big "Próxima música" at the end.
 - **Other sheets**:
   - `onboarding()`: the 4-card first-run tour; replay with Ajustes → "Ver apresentação" or `/?tour`.
