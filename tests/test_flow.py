@@ -67,6 +67,11 @@ with sync_playwright() as p:
     ok('save anyway -> asks name', pg.is_visible('#nmT'))
     pg.fill('#nmT', 'Só a letra'); pg.click('#nmf .big'); pg.wait_for_timeout(300)
     ok('save anyway -> saved', songs(pg) == n + 1)
+    # pasting the shortcut/bookmarklet code itself -> refused, nothing saved
+    n2 = songs(pg)
+    for code in ("(()=>{let t='',a='';const Q=s=>document.querySelector(s);completion(s)})();\nG #b 1\nA- C D\nE F G", "javascript:(()=>{const s=1})()"):
+        pg.evaluate("t=>takeText(t)", code); pg.wait_for_timeout(300)
+        ok('code paste refused', songs(pg) == n2 and 'código' in pg.inner_text('#toast'))
     res.append('and prompt errors: ' + json.dumps(errs)); c.close()
 
     # ANDROID, permission granted: copied chords are offered when the app comes back (no search started)
