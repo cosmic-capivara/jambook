@@ -17,6 +17,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 | `img/t/*.webp` | Real iPhone screenshots for the walkthroughs (status bar cropped, personal info blurred). Referenced through `TIMG(n)`, which adds `?v=N`; bump it when an image changes. |
 | `functions/api/feedback.js` | Cloudflare Pages Function for the in-app feedback channel. KV binding `FB`; env var `NTFY_TOPIC` sends a push via ntfy.sh. GET/DELETE need the admin key (only its SHA-256 is in the code). |
 | `caixa.html` | Private inbox page for the feedback (key comes from the URL hash and stays in localStorage). |
+| `docs/atalho-iphone.md` | Recipe for the iPhone "Copiar cifra" Apple Shortcut (share sheet). Its code block is the `EX` extractor + `completion(s);` (`test_direct.py` fails if it goes stale). Once the owner publishes the iCloud link, set `const SHORTCUT` and the iPhone guide offers it. |
 | `tests/` | Playwright browser tests. See Testing. (`CHROME` may point at any Chromium binary.) |
 
 ## How `index.html` is organized
@@ -25,13 +26,15 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 - **The app defines `function open(s)`**, which shadows `window.open`. Open new tabs with a temporary `<a target=_blank>` click (see `goSearch` / `openUrl`), never `window.open`.
 - **State** lives in `localStorage['cifras.v1']` (`S.songs`, `S.lists`, `S.vl`, …) via `save()`. Small flags use their own keys: `jb.onb` (tour seen), `jb.inst` (install guide seen), `jb.nfb` / `jb.nsup` (nudges), `jb.fbc` (feedback contact), `jb.pend` (pending add), `jb.clipno` (clipboard already offered).
 - **i18n**: `T('pt string')` looks up `DICT[lang]`, falls back to English, then Portuguese. Every new UI string needs at least `en` and `es` entries (insert into the `"en": {` and `"es": {` objects). Static HTML text is translated by `i18nDom`.
-- **Platform**: `IOS`, `AND` and Samsung detection drive which instructions appear. iPhone = the JAMBOOK bookmarklet; Android and desktop = "Selecionar tudo → Copiar".
+- **Platform**: `IOS`, `AND`, `SAM` (Samsung Internet) and `STD` (installed app) drive which instructions appear. iPhone = the JAMBOOK bookmarklet; Android installed app (not Samsung) = "Selecionar tudo → Compartilhar → Jambook" (share target, no paste); Android browser and desktop = "Selecionar tudo → Copiar".
 - **Adding a song** (the core flow):
   - `addSheet()`: step 1 search box → `goSearch()` → `SEARCH(q)`. pt: DuckDuckGo "\" lucky search on the chord site, so it lands on the song page. Samsung Internet: Google `btnI`. Other languages: the English chord site.
   - Step 2 is one sentence: hold the lyrics → "Copiar toda a cifra".
   - `setPend()` stores the pending add in `localStorage['jb.pend']` (time + `lastQ`), so it survives iOS reloading the app while the user is in Safari. On return (or on load within 20 min), `onBack()` reads the clipboard if permission is granted; otherwise `quickPaste()`: Android/desktop with permission still undecided get a one-tap "Colar" button (after "Permitir" once, later imports are automatic); iPhone gets the paste box.
   - `offerClip()`: with permission granted, a new chord sheet in the clipboard is offered ("Você copiou uma cifra") when the app opens or comes back, even without a search. Shown once per clipboard content (`jb.clipno`).
   - On iPhone, the search jumps to Safari (`x-safari-https:`) only from the installed app (`STD`); in Safari it opens a new tab.
+  - Direct entry without paste: `rcvHash()` imports `#add=<encoded text>` on load and on `hashchange`. The JAMBOOK bookmarklet built in a browser tab (`JBU` = app URL, empty when `STD`) shows **Abrir no Jambook**, which navigates to `JBU#add=…`; built in the installed app it only copies (on iPhone the installed app's storage is separate from Safari, so a link would land in Safari's copy). The `jbUse()` walkthrough captions follow that mode.
+  - A `storage` listener reloads `S` when another tab saves, so an old tab never overwrites a song added elsewhere.
   - `otherSheet()` ("Prefiro buscar eu mesmo na internet"): Android/desktop = select all + paste. iPhone = two options, `jbFirst()` (create the JAMBOOK button: an animated walkthrough of real screenshots via `player()`, then the step-by-step `guide()`) and `jbUse()` (how to use it).
 - **Import**:
   - `takeText(v)` stores the **raw** pasted text (`x`); cleaning happens at display, so cleanup fixes also apply to songs saved earlier.
@@ -85,6 +88,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_sl.py`: setlist reorder and navigation.
 - `test_junk.py`: junk lines removed, lyrics kept.
 - `test_crop.py`: page-dump crop (ads in the middle, lyric-only verses, long clean songs).
+- `test_direct.py`: JAMBOOK button "Abrir no Jambook" on another origin, `#add=` (incl. same-tab hash change), Android share instructions per platform, shared page dump, tab sync, shortcut recipe in sync with `EX`.
 - `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, copied-chords offer, iOS Safari vs installed app.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
