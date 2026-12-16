@@ -138,6 +138,26 @@ with sync_playwright() as p:
     ok('android granted -> no pill', pg.locator('#cpill').count() == 0)
     c.close()
 
+    # iPhone: Copiar Cifra shortcut guide (allow scripts -> install -> use)
+    for sa in (False, True):
+        c = ctx(b, IOS, [], standalone=sa); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(BASE); pg.wait_for_timeout(300)
+        pg.click('#bNew'); pg.wait_for_timeout(200)
+        tag = 'ios app' if sa else 'ios safari'
+        ok(tag + ' pt add sheet keeps the site copy-all step', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet'))
+        pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=guide]'); pg.wait_for_timeout(200)
+        t1 = pg.inner_text('#sheet')
+        pg.click('#sheet button[data-a=g][data-i="1"]'); pg.wait_for_timeout(200)
+        a = pg.locator('#sheet a.big'); href = a.get_attribute('href'); tgt = a.get_attribute('target')
+        ok(tag + ' guide: scripts, then install link', 'Permitir Executar Scripts' in t1 and '1 / 3' in t1 and 'icloud.com/shortcuts/' in href and (href.startswith('x-safari-https:') if sa else (href.startswith('https:') and tgt == '_blank')))
+        if not sa: pg.screenshot(path='/tmp/f_sc_install.png')
+        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=scu]'); pg.wait_for_timeout(200)
+        ok(tag + ' already installed -> how to use', '3 / 3' in pg.inner_text('#sheet') and 'Colar cifra copiada' in pg.inner_text('#sheet'))
+        # the JAMBOOK button guide is still reachable and still the 6-step bookmark guide
+        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.click('#sheet button[data-a=jbfirst]'); pg.click('#sheet button[data-a=g]'); pg.wait_for_timeout(200)
+        ok(tag + ' JAMBOOK guide intact', '1 / 6' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=bm]').count() == 1)
+        res.append(tag + ' shortcut errors: ' + json.dumps(errs)); c.close()
+
     # iOS installed app: still jumps to Safari
     c = ctx(b, IOS, [], standalone=True); pg = c.new_page()
     pg.goto(BASE); pg.wait_for_timeout(300)

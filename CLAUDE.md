@@ -17,7 +17,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 | `img/t/*.webp` | Real iPhone screenshots for the walkthroughs (status bar cropped, personal info blurred). Referenced through `TIMG(n)`, which adds `?v=N`; bump it when an image changes. |
 | `functions/api/feedback.js` | Cloudflare Pages Function for the in-app feedback channel. KV binding `FB`; env var `NTFY_TOPIC` sends a push via ntfy.sh. GET/DELETE need the admin key (only its SHA-256 is in the code). |
 | `caixa.html` | Private inbox page for the feedback (key comes from the URL hash and stays in localStorage). |
-| `docs/atalho-iphone.md` | Recipe for the iPhone "Copiar cifra" Apple Shortcut (share sheet). Its code block is the `EX` extractor wrapped as `(()=>{…completion(s)})();` (Shortcuts runs it at the page top level, where the site's globals live) (`test_direct.py` fails if it goes stale). Once the owner publishes the iCloud link, set `const SHORTCUT` and the iPhone guide offers it. |
+| `docs/atalho-iphone.md` | Recipe for the iPhone "Copiar cifra" Apple Shortcut (share sheet). Its code block is the `EX` extractor wrapped as `(()=>{…completion(s)})();` (Shortcuts runs it at the page top level, where the site's globals live) (`test_direct.py` fails if it goes stale). `const SHORTCUT` holds the owner's iCloud link; the iPhone flow offers it first. |
 | `atalho.html` | Helper page for the owner to build the Shortcut on the iPhone: "Copiar código" button (reads `EX` live from `index.html`) + 5 short steps. `noindex`, not linked from the app. |
 | `tests/` | Playwright browser tests. See Testing. (`CHROME` may point at any Chromium binary.) |
 
@@ -38,7 +38,8 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - On iPhone, the search jumps to Safari (`x-safari-https:`) only from the installed app (`STD`); in Safari it opens a new tab.
   - Direct entry without paste: `rcvHash()` imports `#add=<encoded text>` on load and on `hashchange`. The JAMBOOK bookmarklet built in a browser tab (`JBU` = app URL, empty when `STD`) shows **Abrir no Jambook**, which navigates to `JBU#add=…`; built in the installed app it only copies (on iPhone the installed app's storage is separate from Safari, so a link would land in Safari's copy). The `jbUse()` walkthrough captions follow that mode.
   - A `storage` listener reloads `S` when another tab saves, so an old tab never overwrites a song added elsewhere.
-  - `otherSheet()` ("Prefiro buscar eu mesmo na internet"): Android/desktop = select all + paste. iPhone = two options, `jbFirst()` (create the JAMBOOK button: an animated walkthrough of real screenshots via `player()`, then the step-by-step `guide()`) and `jbUse()` (how to use it).
+  - iPhone with `SHORTCUT` set: `otherSheet()` offers "Primeira vez? Instale o atalho" (`guide()` in `gMode='sc'`: 1 allow scripts in Ajustes, 2 install link (`x-safari-https:` from the installed app, new tab in Safari), 3 how to use), "Já instalei o atalho" (`scu` → step 3), a paste button, and "Prefiro o botão JAMBOOK" (`jbFirst()` sets `gMode='bm'`, the old 6-step guide). Non-pt add sheet step 2 = Compartilhar → Copiar Cifra.
+  - `otherSheet()` ("Prefiro buscar eu mesmo na internet"): Android/desktop = select all + paste. iPhone without `SHORTCUT` = two options, `jbFirst()` (create the JAMBOOK button: an animated walkthrough of real screenshots via `player()`, then the step-by-step `guide()`) and `jbUse()` (how to use it).
 - **Import**:
   - `takeText(v)` stores the **raw** pasted text (`x`); cleaning happens at display, so cleanup fixes also apply to songs saved earlier.
   - `parseClip` handles the `CNP|title|artist` header and the chord site's own "copy all" format.
@@ -77,7 +78,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 - **Minimal text**: numbered steps, one short sentence each, no extra workflows. Hierarchy:
   1. Search → "Copiar toda a cifra" → back (primary).
   2. Android: select all → copy.
-  3. iPhone: the JAMBOOK button.
+  3. iPhone: the "Copiar Cifra" shortcut (share sheet); the JAMBOOK button stays as a secondary option.
 - Tutorials use **real iPhone screenshots**: crop the status bar, blur anything personal (contacts, other apps, browsing history), and blur the background when it distracts from the tap target. Red pulsing ring marks the tap.
 - Never delete the user's saved songs. Pix uses only the random key (never a personal email).
 - Releases should be tested on iPhone and Android before announcing.
