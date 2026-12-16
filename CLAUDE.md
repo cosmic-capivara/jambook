@@ -52,7 +52,8 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Line filters run next: `[Tab …]` sections (they end when content resumes), "Parte X de Y", credits, and `junk()` / `isLeg()`. `junk()` covers URLs, chord diagrams, UI words, metadata, strumming, digit-heavy lines, long prose, © and long parenthetical notes.
   - Then chord/lyric pairing. The key comes from the "Tom:/Key:" line, and the capo shows as a badge.
   - Per-song `nc` flag = show the original text (no menu item anymore, but the code path stays).
-- **Library rows** show artist · `Tom X` (the key as last transposed in the player, from the Tom/Key line or the first chord) · `Capo N` via `songMeta()` / `metaHtml()` (cached per song in `MC`).
+- **Library**: coming back from a song scrolls to that song's row (`show()` tracks `VIEW`/`libY`). Leaving the edit screen through Biblioteca/back keeps the edits (only Cancelar discards). With the setlist picker open, the top search box filters the picker (`pkFilter`, `pkClose`).
+- **Library rows** show artist · `Tom: X` (the key as last transposed in the player, from the Tom/Key line or the first chord) · `Capo: N` via `songMeta()` / `metaHtml()` (cached per song in `MC`).
 - **Player**:
   - The header (Biblioteca, + Nova) is `position:fixed` in a song (`body:has(#vPlay.on)`, space reserved by `--hh`): it hides on scroll down / auto-scroll (`.hid`) and comes back on scroll up. `sticky` does not work here because of `body{overflow-x:hidden}`.
   - The bottom bar fits itself to the screen (`--bs` scale var, ResizeObserver).
