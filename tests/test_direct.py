@@ -51,6 +51,11 @@ with sync_playwright() as p:
     pg.goto(BASE + '#add=' + urllib.parse.quote(FULL)); pg.wait_for_timeout(1000)
     ok('#add -> plays', pg.is_visible('#vPlay') and 'Noite de Viola' in pg.inner_text('#pT'))
     n = songs(pg)
+    # a JAMBOOK-button import (CNP header via #add) must not switch the shortcut sheet to its "already installed" view
+    pg.evaluate("localStorage.setItem('jb.scI','1')")
+    pg.goto(BASE + '#add=' + urllib.parse.quote('CNP|Outra Moda|Banda Exemplo\n' + PRE)); pg.wait_for_timeout(1000)
+    ok('#add CNP -> jb.sc not set', pg.evaluate("!localStorage.getItem('jb.sc')") and songs(pg) == n + 1)
+    n = songs(pg)
     pg.goto(BASE); pg.wait_for_timeout(300)
     pg.goto(BASE + '#add=' + urllib.parse.quote(FULL)); pg.wait_for_timeout(1000)
     ok('#add twice (same tab, hash only) -> opens, no duplicate', pg.is_visible('#vPlay') and songs(pg) == n and '#' not in pg.url)

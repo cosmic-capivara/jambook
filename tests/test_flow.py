@@ -52,14 +52,14 @@ with sync_playwright() as p:
     pg.evaluate("quickPaste(true)"); pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(300)
     ok('and refused -> paste box', pg.is_visible('#pbox'))
     pg.evaluate('closeSheet()')
-    # partial copy (a few lines, no title) -> check sheet; Tentar de novo reopens the last search (restored from jb.pend)
+    # partial copy (a few lines, no title) -> check sheet; Tentar de novo
     pg.evaluate("t=>takeText(t)", PART); pg.wait_for_timeout(300)
     ok('partial -> check sheet', pg.is_visible('#ckR') and 'pedaço' in pg.inner_text('#sheet h4') and songs(pg) == n)
     pg.screenshot(path='/tmp/f_partial.png')
-    with c.expect_page() as np: pg.click('#ckR')
-    ok('retry -> search tab opened', np.value is not None)
-    ok('retry -> pend set', pg.evaluate("!!localStorage.getItem('jb.pend')"))
-    np.value.close(); pg.evaluate('clrPend();closeSheet()')
+    # the last search already became a saved song, so "Tentar de novo" must not repeat it: it opens the add sheet
+    np0 = len(c.pages); pg.click('#ckR'); pg.wait_for_timeout(300)
+    ok('retry after a saved song -> add sheet, no stale search', pg.is_visible('#sq') and len(c.pages) == np0)
+    pg.evaluate('clrPend();closeSheet()')
     # lyrics only -> check sheet; save anyway -> asks name -> saved
     pg.evaluate("t=>takeText(t)", LYR); pg.wait_for_timeout(300)
     ok('no chords -> check sheet', pg.is_visible('#ckS') and 'acordes' in pg.inner_text('#sheet h4'))

@@ -363,7 +363,7 @@ const JBU=STD?'':location.origin+location.pathname;
 const BMcode='(()=>{'+EX+'const L='+JSON.stringify({u:JBU,o:T('Abrir no Jambook'),c:T('Copiar cifra'),ok:T('Copiada! Volte ao Jambook'),cl:T('Toque fora do botão para fechar'),no:T('Nenhuma cifra encontrada nesta página.')})+String.raw`;if(!s){alert(L.no);return}const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgb(23,17,15);color:rgb(243,236,232);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:18px sans-serif;padding:24px;text-align:center';const h=document.createElement('b'),b=document.createElement('button'),m=document.createElement('small');h.textContent=t+(a?' - '+a:'');b.textContent=L.c;b.style.cssText='font-size:20px;padding:16px 28px;border-radius:12px;border:0;background:rgb(200,50,42);color:white';m.textContent=L.cl;if(L.u){const g=document.createElement('button');g.textContent=L.o;g.style.cssText=b.style.cssText;b.style.cssText='font-size:16px;padding:10px 18px;border-radius:10px;border:1px solid rgb(120,110,105);background:none;color:inherit';g.onclick=e=>{e.stopPropagation();location.href=L.u+'#add='+encodeURIComponent(s)};o.append(h,g,b,m)}else o.append(h,b,m);b.onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(s)}catch(_){const ta=document.createElement('textarea');ta.value=s;o.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}b.textContent=L.ok};o.onclick=()=>o.remove();document.body.appendChild(o)})()`;
 const BM='javascript:'+BMcode.replace(/%/g,'%25').replace(/#/g,'%23');
 function SEARCH(q){const u=/SamsungBrowser/i.test(navigator.userAgent)?'https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+(LG==='pt'?' cifra site:cifraclub.com.br':' chords site:ultimate-guitar.com')):'https://duckduckgo.com/?q='+encodeURIComponent('\\'+q+(LG==='pt'?' cifra site:cifraclub.com.br':' chords site:ultimate-guitar.com'));return IOS&&STD?u.replace(/^https:/,'x-safari-https:'):u};
-let lastQ='';
+let lastQ='',hashIn=0;
 function goSearch(q){lastQ=q;setPend();const u=SEARCH(q);if(IOS&&STD)location.href=u;else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
 function addSheet(){const E=$('sheet'),pt=LG==='pt';E.dataset.id='';
   const SHR=AND&&STD&&!SAM,s2=pt?'Na cifra, <b>segure o dedo na letra</b> e toque em <b>COPIAR TODA A CIFRA</b>.':SHR?T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Compartilhar</b> → <b>Jambook</b>.'):IOS&&SHORTCUT?`${T('Na cifra, toque em <b>Compartilhar</b> → <b>Copiar Cifra</b>.')} <button type="button" class="lnk" data-a="guide">${T('Instalar o atalho')}</button>`:IOS?`${T('Na cifra, toque em <b>Favoritos</b> → <b>JAMBOOK</b>.')} <button type="button" class="lnk" data-a="jbfirst">${T('Criar o botão')}</button>`:T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Copiar</b>.');
@@ -408,14 +408,14 @@ function takeText(v,force){v=(v||'').trim();{const c=$('cpill');if(c)c.remove()}
   if(/^javascript:|querySelector|=>\s*[({]|completion\(/.test(v)){toast(T('Isso é código, não uma cifra. Copie a cifra na página da música.'));return}
   let r=parseClip(v);if(!r.t&&!r.a){const p=trimPage(v);if(p)r={t:p.t,a:p.a,x:v}}
   if(!r.x.trim()){toast(T('Nada para colar. Copie uma cifra primeiro.'));return}
-  lastImp=v;if(/^CNP\|/.test(v))try{localStorage.setItem('jb.sc','1')}catch(e){}
+  lastImp=v;if(/^CNP\|/.test(v)&&!hashIn)try{if(localStorage.getItem('jb.scI'))localStorage.setItem('jb.sc','1')}catch(e){}hashIn=0;
   const d=dupOf(v);if(d){closeSheet();open(d);toast(T('Essa música já estava salva.'));return}
   if(!force){const cc=chordCount(r.x),nl=r.x.split('\n').filter(l=>ZW(l).trim()).length;
     if(!cc){checkSheet(v,0);return}
     if(!r.t&&cc<4&&nl<10){checkSheet(v,1);return}}
   if(!r.t){askName(r);return}
   addSong(r)}
-function addSong(r){cur=Object.assign({id:Date.now().toString(36),tr:0,sp:2},{t:r.t.trim()||T('Sem título'),a:(r.a||'').trim(),x:r.x});S.songs.push(cur);save();closeSheet();open(cur);toast(T('Música adicionada!'))}
+function addSong(r){lastQ='';cur=Object.assign({id:Date.now().toString(36),tr:0,sp:2},{t:r.t.trim()||T('Sem título'),a:(r.a||'').trim(),x:r.x});S.songs.push(cur);save();closeSheet();open(cur);toast(T('Música adicionada!'))}
 function checkSheet(v,k){const E=$('sheet');E.dataset.id='';
   const how=LG==='pt'&&lastQ?'Na cifra, <b>segure o dedo na letra</b> e toque em <b>COPIAR TODA A CIFRA</b>.':IOS&&SHORTCUT?T('Na cifra, toque em <b>Compartilhar</b> → <b>Copiar Cifra</b>.'):IOS?T('Na cifra, toque em <b>Favoritos</b> → <b>JAMBOOK</b>.'):T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Copiar</b>.');
   E.innerHTML=`<h4>${k?T('Parece que só um pedaço da cifra foi copiado'):T('Não encontrei acordes nesse texto')}</h4><p class="sub">${how}</p><button type="button" class="big" id="ckR">↻ ${T('Tentar de novo')}</button><button type="button" class="big sec" id="ckS">${T('Salvar mesmo assim')}</button><button type="button" class="cancel" data-a="x">${T('Cancelar')}</button>`;
@@ -521,7 +521,7 @@ if(/[?&]tour\b/.test(location.search)){ONB=0;history.replaceState(null,'',locati
   if(!seen){try{localStorage.setItem(K,'1')}catch(e){}if(ONB)window.onbDone=()=>setTimeout(()=>{if($('sheet').hidden)instSheet()},500);else setTimeout(()=>{if($('sheet').hidden)instSheet()},1200)}
 })();
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('sx')&&!q.has('su')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);const tx=[q.get('sx'),q.get('st')].filter(Boolean).join('\n');setTimeout(()=>{if(tx&&looksCifra(tx))takeText(tx);else{addSheet();toast(T('Recebi só o link. Na página, copie a cifra e cole aqui.'))}},400)})();
-function rcvHash(){const h=location.hash;if(!h.startsWith('#add='))return;let v='';try{v=decodeURIComponent(h.slice(5))}catch(e){}history.replaceState(null,'',location.pathname+location.search);clrPend();if(v.trim())setTimeout(()=>takeText(v),400)}
+function rcvHash(){const h=location.hash;if(!h.startsWith('#add='))return;let v='';try{v=decodeURIComponent(h.slice(5))}catch(e){}history.replaceState(null,'',location.pathname+location.search);clrPend();if(v.trim())setTimeout(()=>{hashIn=1;takeText(v)},400)}
 rcvHash();addEventListener('hashchange',rcvHash);
 (()=>{if(/[?&](sx|su|st|tour)\b/.test(location.search))return;let p=null;try{p=JSON.parse(localStorage.getItem('jb.pend')||'null')}catch(e){}
   if(p&&Date.now()-p[0]<20*60e3){lastQ=p[1]||'';clrPend();setTimeout(onBack,700)}else{clrPend();setTimeout(onReturn,900)}})();
