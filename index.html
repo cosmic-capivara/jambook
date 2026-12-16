@@ -351,7 +351,7 @@ function dStart(li,y){const L=$('list'),items=[...L.querySelectorAll('li.it')],i
   const tick=()=>{if(!D)return;const m=70;if(D.y<m)scrollBy(0,-Math.ceil((m-D.y)/6));else if(D.y>innerHeight-m)scrollBy(0,Math.ceil((D.y-innerHeight+m)/6));dMove(D.y);D.raf=requestAnimationFrame(tick)};D.raf=requestAnimationFrame(tick)}
 function dMove(y){if(!D)return;D.y=y;const dy=y-D.y0+scrollY-D.sy0,{items,i,R}=D;D.li.style.transform=`translateY(${dy}px)`;
   const c=R[i].top+R[i].height/2+dy;let to=i;
-  for(let j=0;j<items.length;j++){if(j===i)continue;const mid=R[j].top+R[j].height/2;if(j<i&&c<mid)to=Math.min(to,j);if(j>i&&c>mid)to=Math.max(to,j)}
+  for(let j=0;j<items.length;j++){if(j===i)continue;if(j<i&&c<R[j].bottom)to=Math.min(to,j);if(j>i&&c>R[j].top)to=Math.max(to,j)}
   if(to!==D.to){D.to=to;try{navigator.vibrate&&navigator.vibrate(5)}catch(_){}}
   for(let j=0;j<items.length;j++){if(j===i)continue;let t=0;if(j>i&&j<=to)t=-D.h;else if(j<i&&j>=to)t=D.h;items[j].style.transform=t?`translateY(${t}px)`:''}}
 function dEnd(){if(!D)return;const d=D;D=null;cancelAnimationFrame(d.raf);lpDone=Date.now();
