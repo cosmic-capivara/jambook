@@ -128,7 +128,7 @@ with sync_playwright() as p:
     pg.go_back(); pg.wait_for_timeout(300)
     n = pg.locator('.list li.it').count()
     pg.click('#bNew'); vis(pg, True); vis(pg, False); pg.wait_for_timeout(600)
-    ok('and no duplicate import', pg.locator('.list li.it').count() == n and pg.is_visible('#pbox'))
+    ok('and no duplicate import', pg.locator('.list li.it').count() == n and pg.is_visible('#sheet button.big[data-a=paste]'))
     pg.evaluate('closeSheet()')
     # select-all page dump of another site
     pg.click('#bNew'); pg.wait_for_timeout(200)
@@ -166,7 +166,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.wait_for_timeout(300)
     pg.click('#bNew'); pg.wait_for_timeout(200)
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(500)
-    ok('ios return -> one big Colar button', pg.is_visible('#sheet button.big[data-a=paste]') and 'Voltou' in pg.inner_text('#sheet h4') and 'Permitir' not in pg.inner_text('#sheet'))
+    ok('ios return -> one big Colar button', pg.is_visible('#sheet button.big[data-a=paste]') and '🎸' in pg.inner_text('#sheet h4') and 'Permitir' not in pg.inner_text('#sheet'))
     pg.screenshot(path='/tmp/n_quick.png')
     pg.evaluate("t=>navigator.clipboard.writeText(t)", 'Noite de Viola\nBanda Exemplo\n\nTom: Em\n\nC7M            Am7\n   Sol na janela, café no fogão\nBm7     Em\n   Corda nova esperando\n')
     pg.click('#sheet button.big[data-a=paste]'); pg.wait_for_timeout(500)

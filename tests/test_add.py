@@ -22,9 +22,18 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(400)
         # one way to add: search -> copy all -> back. No other paths, no setup tutorials.
-        pg.click('#inst'); pg.wait_for_timeout(300)
-        ok(tag + ' add sheet = one path (3 steps, paste, manual)', pg.locator('#sheet ol.how > li').count() == 3 and 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=paste]').count() == 1 and pg.locator('#sheet button[data-a=manual]').count() == 1 and pg.locator('#sheet [data-a=other], #sheet [data-a=guide], #sheet [data-a=jbfirst]').count() == 0 and 'JAMBOOK' not in pg.inner_text('#sheet'))
-        ok(tag + ' step 3 per platform', ('Colar' if tag == 'ios' else 'entra sozinha') in pg.inner_text('#sheet ol.how > li:nth-child(3)'))
+        # one mechanic: one search field + one sentence + paste/manual links. Nothing else.
+        pg.click('#bNew'); pg.wait_for_timeout(300)
+        t = pg.inner_text('#sheet')
+        ok(tag + ' add sheet = search + one sentence', pg.locator('#sheet #sq').count() == 1 and pg.locator('#sheet p.how1').count() == 1 and 'COPIAR TODA A CIFRA' in t and pg.locator('#sheet button[data-a=paste]').count() == 1 and pg.locator('#sheet button[data-a=manual]').count() == 1 and pg.locator('#sheet ol').count() == 0 and 'JAMBOOK' not in t)
+        ok(tag + ' no tutorial button, no pill', pg.locator('#inst').count() == 0 and pg.locator('#cpill').count() == 0)
+        pg.evaluate('closeSheet()')
+        # the library search also finds chords on the internet: no match -> "Buscar cifra de …" -> add sheet prefilled
+        pg.fill('#q', 'musica que nao existe'); pg.wait_for_timeout(200)
+        ok(tag + ' library search -> web row', pg.locator('.list li.web button').count() == 1 and 'musica que nao existe' in pg.inner_text('.list li.web'))
+        pg.click('.list li.web button'); pg.wait_for_timeout(300)
+        ok(tag + ' web row -> add sheet prefilled', pg.input_value('#sq') == 'musica que nao existe')
+        pg.evaluate('closeSheet()'); pg.fill('#q', ''); pg.wait_for_timeout(100)
         pg.evaluate('closeSheet()')
         # + Nova -> sheet
         openPaste(pg); pg.wait_for_timeout(300)
@@ -45,7 +54,7 @@ with sync_playwright() as p:
         pg.evaluate('t=>navigator.clipboard.writeText(t)', SONG)
         pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(400)
         ok(tag + ' CNP -> plays directly', pg.is_visible('#vPlay') and 'Noite de Viola' in pg.inner_text('#pT') and 'Banda' in pg.inner_text('#vPlay'))
-        ok(tag + ' added toast', 'adicionada' in pg.inner_text('#toast'))
+        ok(tag + ' added toast', 'Salva' in pg.inner_text('#toast'))
         pg.screenshot(path=f'/tmp/play_{tag}.png')
         # manual
         pg.go_back(); pg.wait_for_timeout(300)
@@ -80,7 +89,7 @@ with sync_playwright() as p:
         # search form builds URL (don't navigate)
         pg.click('#bNew'); pg.fill('#sq', 'tempo perdido')
         url = pg.evaluate("SEARCH('tempo perdido')")
-        ok(tag + ' search url (browser tab, not installed) ' + url, url.startswith('https://duckduckgo.com/?q=%5C'))
+        ok(tag + ' search url ' + url, url.startswith(('x-safari-https:' if tag == 'ios' else 'https:') + '//duckduckgo.com/?q=%5C'))
         n0 = pg.locator(".list li.it").count()
         res.append(tag + ' songs: ' + str(n0))
         res.append(tag + ' errors: ' + json.dumps(errs))
@@ -105,9 +114,8 @@ with sync_playwright() as p:
     pg = c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(400)
-    res.append('en inst: ' + pg.inner_text('#inst'))
-    pg.click('#inst'); pg.wait_for_timeout(300)
-    ok('en desktop add sheet = select all -> copy', 'Select all' in pg.inner_text('#sheet') and pg.locator('#sheet [data-a=other]').count() == 0)
+    pg.click('#bNew'); pg.wait_for_timeout(300)
+    ok('en desktop add sheet = select all -> copy', 'select all' in pg.inner_text('#sheet') and pg.locator('#sheet [data-a=other]').count() == 0)
     pg.evaluate('closeSheet()'); openPaste(pg); pg.wait_for_timeout(300)
     res.append('en add: ' + pg.inner_text('#sheet').replace('\n', ' | '))
     ok('en search UG', 'ultimate-guitar.com' in pg.evaluate("SEARCH('wonderwall')"))

@@ -27,15 +27,16 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 - **i18n**: `T('pt string')` looks up `DICT[lang]`, falls back to English, then Portuguese. Every new UI string needs at least `en` and `es` entries (insert into the `"en": {` and `"es": {` objects). Static HTML text is translated by `i18nDom`.
 - **Platform**: `IOS`, `AND` and `STD` (installed app). They only change step 3 of the add sheet (iPhone: "Volte aqui e toque em Colar"; others: "A música entra sozinha") and how the search opens.
 - **Adding a song** (the core flow):
-  - **There is exactly one way to add a song (owner's rule).** `addSheet()` = 3 numbered steps + "📋 Colar cifra copiada" + "Escrever à mão". Nothing else: no "other site" sheet, no bookmarklet, no shortcut, no share instructions. Do not add new paths.
+  - **There is exactly one way to add a song (owner's rule).** `addSheet(q)` = one search field + one sentence ("No site, segure o dedo na letra → COPIAR TODA A CIFRA → volte aqui") + two small links (Colar cifra, Escrever à mão). No other paths, tutorials, pills or share instructions. Do not add new ones.
   - `addSheet()`: step 1 search box → `goSearch()` → `SEARCH(q)`. pt: DuckDuckGo "\" lucky search on the chord site, so it lands on the song page. Samsung Internet: Google `btnI`. Other languages: the English chord site.
-  - Step 2: pt = hold the lyrics → "Copiar toda a cifra"; other languages = select all → copy. Step 3: come back (iPhone: tap Colar).
-  - Leaving the app with the add sheet (`#sq`) open counts as a pending add.
+  - Non-pt sentence: select all → Copy → come back. The library search box (`#q`) shows a "🔎 Buscar cifra de “q”" row (`li.web`) when typing; it opens `addSheet(q)` prefilled. With no songs it shows "Buscar uma música".
+  - Leaving the app with the add sheet (`#sq`) open counts as a pending add (the typed text becomes `lastQ`).
   - `setPend()` stores the pending add in `localStorage['jb.pend']` (time + `lastQ`), so it survives iOS reloading the app while the user is in Safari. On return (or on load within 20 min), `onBack()` reads the clipboard if permission is granted; otherwise `quickPaste()`: one big "Colar" button (iPhone shows its own Colar bubble; Android adds a "Permitir" hint, after which imports are automatic); if reading is refused, the paste box.
   - `offerClip()`: with permission granted, a new chord sheet in the clipboard is offered ("Você copiou uma cifra") when the app opens or comes back, even without a search. Shown once per clipboard content (`jb.clipno`).
-  - `onReturn()`: back in the app (hidden ≥3 s) or on open, with no pending search: permission granted → `offerClip()`; otherwise on iPhone/Android a top pill "📋 Colar cifra copiada" (`clipPill()`, 20 s, ×). Tapping it calls `readText()` (iPhone shows its own "Colar" bubble) → `takeText`; refused → `quickPaste()`. This also catches chords copied anywhere else.
+  - `onReturn()`: back in the app or on open with no pending search: only when clipboard permission is granted → `offerClip()`. Otherwise nothing (no pill).
+  - `quickPaste()` = the back sheet: "🎸 <lastQ>", big "📋 Colar cifra" (iPhone shows its own Colar bubble; refused → paste box), Android "Permitir" hint, "↻ Buscar de novo" (`#qpR`), Cancelar. A `pageshow` (bfcache) handler resumes `jb.pend` too, since iPhone returns with Back.
   - `takeText` refuses pasted code (`javascript:`, `querySelector`, `=>{`, `completion(`) with a toast.
-  - On iPhone, the search jumps to Safari (`x-safari-https:`) only from the installed app (`STD`); in Safari it opens a new tab.
+  - On iPhone the search always navigates the same tab through `x-safari-https:` (Safari and installed app). Opening a new tab from Safari left users stuck on the DuckDuckGo page; do not change this without testing on an iPhone. Android/desktop open a new tab.
   - Silent ways in, with no UI of their own (kept so old tools keep working): `rcvHash()` imports `#add=<encoded text>` (old JAMBOOK button links), the Android `share_target` (`?sx/st/su`), and `CNP|title|artist` headers (the owner's old Apple Shortcut).
   - A `storage` listener reloads `S` when another tab saves, so an old tab never overwrites a song added elsewhere.
 - **Import**:
@@ -82,7 +83,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 
 Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs all tests. Needs `pip install playwright` and `python3 -m playwright install chromium`, or set `CHROME=/path/to/chrome`.
 
-- `test_add.py`: add flows on iOS, Android, desktop, clipboard denied (CNP, copy-all format, paste box, delete/undo, guide).
+- `test_add.py`: one-path add sheet, library web-search row, add flows on iOS, Android, desktop, clipboard denied (CNP, copy-all format, paste box, delete/undo, guide).
 - `test_new.py`: return-to-app import, page dumps, share target, iOS quick paste.
 - `test_sl.py`: setlist reorder and navigation.
 - `test_junk.py`: junk lines removed, lyrics kept.
