@@ -12,9 +12,14 @@ with sync_playwright() as p:
   order=lambda:[x.split('. ',1)[1] for x in pg.locator('#list .it button[data-id] b').all_inner_texts()]
   print('order:',order())
   pg.screenshot(path='/tmp/sl_list.png')
-  pg.click('#list [data-mv=dn][data-sid]>>nth=0');pg.wait_for_timeout(200);print('after ▼ on 1st:',order())
-  pg.click('#list [data-mv=up]>>nth=2');pg.wait_for_timeout(200);print('after ▲ on 3rd:',order())
-  print('first ▲ disabled:',pg.locator('#list [data-mv=up]').first.is_disabled(),'last ▼ disabled:',pg.locator('#list [data-mv=dn]').last.is_disabled())
+  def drag(n,dy):
+    bb=pg.locator('#list li.it').nth(n).bounding_box();x=bb['x']+60;y=bb['y']+bb['height']/2
+    pg.mouse.move(x,y);pg.mouse.down();pg.wait_for_timeout(450)
+    for k in range(1,11):pg.mouse.move(x,y+dy*k/10);pg.wait_for_timeout(16)
+    pg.mouse.up();pg.wait_for_timeout(400)
+  drag(0,95);print('after dragging 1st down one slot:',order())
+  drag(2,-180);print('after dragging 3rd to top:',order())
+  print('no arrow buttons:',pg.locator('#list [data-mv]').count()==0);pg.wait_for_timeout(700)
   pg.locator('#list .it button[data-id]').first.click();pg.wait_for_timeout(500)
   print('nav:',pg.inner_text('#slnav').replace('\n',' | '),'| prev disabled:',pg.locator('#pPrev').is_disabled())
   print('end button:',pg.inner_text('#nextEnd').replace('\n',' | '))
@@ -24,5 +29,5 @@ with sync_playwright() as p:
   pg.click('#pPrev');pg.wait_for_timeout(400);print('back to:',pg.inner_text('#pT'))
   # from 'Todas' no setlist nav
   pg.go_back();pg.wait_for_timeout(300);pg.click('.chip[data-vl=all]');pg.locator('#list .it button[data-id]').first.click();pg.wait_for_timeout(400);print('from Todas -> next visible:',pg.is_visible('#pNext'),'end btn:',pg.locator('#nextEnd').count())
-  pg.go_back();pg.wait_for_timeout(300);print('ord buttons in Todas:',pg.locator('#list .ord').count())
+  pg.go_back();pg.wait_for_timeout(300);print('ord buttons in Todas:',pg.locator('#list [data-mv]').count())
   print(errs)
