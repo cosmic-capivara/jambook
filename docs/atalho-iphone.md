@@ -11,7 +11,7 @@ Jeito mais fácil: abra **/atalho.html** no iPhone. Lá tem um botão que copia 
 1. **Ajustes → Apps → Atalhos → Avançado**: ligue **Permitir Executar Scripts**.
 2. No app **Atalhos**, toque em **+**. Dê o nome **Copiar cifra** e escolha um ícone.
 3. Toque no **ⓘ** (detalhes) e ligue **Mostrar na Planilha de Compartilhamento**. Em **Tipos**, deixe só **Páginas Web do Safari**.
-4. Adicione a ação **Executar JavaScript na Página Web**. A página deve ser a **Entrada do Atalho**. Apague o código de exemplo e cole o código abaixo.
+4. Adicione a ação **Executar JavaScript em Página Web**. Toque em **Página Web** (aparece cinza) e escolha **Entrada do Atalho**. Apague o código de exemplo e cole o código abaixo.
 5. Adicione **Se** → *Resultado do JavaScript* **não tem nenhum valor** → dentro: **Mostrar Alerta** "Nenhuma cifra encontrada nesta página." e **Parar Este Atalho**. Feche o Se.
 6. Escolha uma das versões a seguir (a primeira serve pra maioria, que instala o app):
    - **App instalado na tela inicial:** **Copiar para Área de Transferência** (*Resultado do JavaScript*) → **Mostrar Notificação** "Copiada! Volte ao Jambook".
