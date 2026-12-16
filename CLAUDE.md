@@ -53,6 +53,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Then chord/lyric pairing. The key comes from the "Tom:/Key:" line, and the capo shows as a badge.
   - Per-song `nc` flag = show the original text (no menu item anymore, but the code path stays).
 - **Player**:
+  - The header (Biblioteca, + Nova) is `position:fixed` in a song (`body:has(#vPlay.on)`, space reserved by `--hh`): it hides on scroll down / auto-scroll (`.hid`) and comes back on scroll up. `sticky` does not work here because of `body{overflow-x:hidden}`.
   - The bottom bar fits itself to the screen (`--bs` scale var, ResizeObserver).
   - Auto-scroll, transpose (±½), A−/A+, chords on/off.
   - Inside a setlist there is a prev/next strip and a big "Próxima música" at the end.
