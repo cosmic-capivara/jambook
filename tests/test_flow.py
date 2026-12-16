@@ -1,0 +1,115 @@
+# Add-song flow: error-proofing and fewer steps.
+# Pending add survives a reload, Android one-tap paste, duplicates, partial/no-chord pastes,
+# "you copied a chord sheet" offer, iOS Safari vs installed app. All song text is invented.
+import os, json
+from playwright.sync_api import sync_playwright
+BASE = os.environ.get('JB_BASE', 'http://localhost:8765/')
+IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+AND = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36'
+FULL = 'Noite de Viola\nBanda Exemplo\n\nTom: Em\n\n[Intro] C7M  Am7\n\nC7M            Am7\n   Sol na janela, café no fogão\nBm7     Em\n   Corda nova esperando\n'
+OTHER = 'Chuva no Telhado\nOutra Banda\n\nTom: G\n\nG          C\n   Pinga a chuva no telhado\nD          G\n   Canto baixo pro meu lado\n'
+PART = 'C7M            Am7\n   Sol na janela, café no fogão\n'
+LYR = 'Sol na janela, café no fogão\nCorda nova esperando a canção\nPé batendo devagar no chão\n'
+res = []
+def ok(n, c): res.append(('OK ' if c else 'FAIL ') + n)
+def vis(pg, hidden):
+    pg.evaluate("h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", hidden)
+def ctx(b, ua, perms, standalone=False):
+    c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale='pt-BR', has_touch=True)
+    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    if standalone: c.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+    if perms: c.grant_permissions(perms, origin=BASE.rstrip('/'))
+    return c
+def songs(pg): return pg.evaluate("JSON.parse(localStorage.getItem('cifras.v1')||'{}').songs?.length||0")
+def clip(pg, t): pg.evaluate("t=>navigator.clipboard.writeText(t)", t)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+
+    # ANDROID, clipboard permission not decided yet ("prompt")
+    c = ctx(b, AND, ['clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("navigator.permissions.query=()=>Promise.resolve({state:'prompt'})")
+    pg.goto(BASE); pg.wait_for_timeout(300)
+    pg.click('#bNew'); pg.fill('#sq', 'noite de viola'); pg.click('#srch .sbtn'); pg.wait_for_timeout(500)
+    ok('and pend saved', pg.evaluate("!!localStorage.getItem('jb.pend')"))
+    # the app gets reloaded while the user is in the browser -> still asks for the paste
+    pg.reload(); pg.wait_for_timeout(1200)
+    ok('and reload -> return prompt', pg.is_visible('#sheet') and 'Voltou' in pg.inner_text('#sheet h4'))
+    ok('and prompt -> one-tap paste button + Permitir hint', pg.is_visible('#sheet button[data-a=paste]') and 'Permitir' in pg.inner_text('#sheet') and pg.is_hidden('#pst'))
+    ok('and pend cleared', not pg.evaluate("!!localStorage.getItem('jb.pend')"))
+    pg.screenshot(path='/tmp/f_and_prompt.png')
+    pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", FULL)
+    pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(500)
+    ok('and paste button -> plays', pg.is_visible('#vPlay') and 'Noite de Viola' in pg.inner_text('#pT'))
+    n = songs(pg)
+    # same chords again -> opens the saved one, no duplicate
+    pg.go_back(); pg.wait_for_timeout(300)
+    pg.evaluate("t=>takeText(t)", FULL); pg.wait_for_timeout(400)
+    ok('dup -> no new song', songs(pg) == n and pg.is_visible('#vPlay') and 'já estava' in pg.inner_text('#toast'))
+    # readText refused -> paste box appears
+    pg.go_back(); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{navigator.clipboard.readText=()=>Promise.reject(new Error('NotAllowed'))}")
+    pg.evaluate("quickPaste(true)"); pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(300)
+    ok('and refused -> paste box', pg.is_visible('#pbox'))
+    pg.evaluate('closeSheet()')
+    # partial copy (a few lines, no title) -> check sheet; Tentar de novo reopens the last search (restored from jb.pend)
+    pg.evaluate("t=>takeText(t)", PART); pg.wait_for_timeout(300)
+    ok('partial -> check sheet', pg.is_visible('#ckR') and 'pedaço' in pg.inner_text('#sheet h4') and songs(pg) == n)
+    pg.screenshot(path='/tmp/f_partial.png')
+    with c.expect_page() as np: pg.click('#ckR')
+    ok('retry -> search tab opened', np.value is not None)
+    ok('retry -> pend set', pg.evaluate("!!localStorage.getItem('jb.pend')"))
+    np.value.close(); pg.evaluate('clrPend();closeSheet()')
+    # lyrics only -> check sheet; save anyway -> asks name -> saved
+    pg.evaluate("t=>takeText(t)", LYR); pg.wait_for_timeout(300)
+    ok('no chords -> check sheet', pg.is_visible('#ckS') and 'acordes' in pg.inner_text('#sheet h4'))
+    pg.click('#ckS'); pg.wait_for_timeout(300)
+    ok('save anyway -> asks name', pg.is_visible('#nmT'))
+    pg.fill('#nmT', 'Só a letra'); pg.click('#nmf .big'); pg.wait_for_timeout(300)
+    ok('save anyway -> saved', songs(pg) == n + 1)
+    res.append('and prompt errors: ' + json.dumps(errs)); c.close()
+
+    # ANDROID, permission granted: copied chords are offered when the app comes back (no search started)
+    c = ctx(b, AND, ['clipboard-read', 'clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE); pg.wait_for_timeout(1200)
+    ok('granted, empty clipboard -> nothing on open', pg.is_hidden('#sheet'))
+    vis(pg, True); clip(pg, OTHER); vis(pg, False); pg.wait_for_timeout(700)
+    ok('copied chords -> offer sheet', pg.is_visible('#ocY') and 'Chuva no Telhado' in pg.inner_text('#sheet'))
+    pg.screenshot(path='/tmp/f_offer.png')
+    pg.click('#ocY'); pg.wait_for_timeout(400)
+    ok('offer -> plays', pg.is_visible('#vPlay') and 'Chuva no Telhado' in pg.inner_text('#pT'))
+    pg.go_back(); pg.wait_for_timeout(300)
+    vis(pg, True); vis(pg, False); pg.wait_for_timeout(700)
+    ok('saved chords not offered again', pg.is_hidden('#sheet'))
+    # dismissed offer does not come back
+    vis(pg, True); clip(pg, FULL); vis(pg, False); pg.wait_for_timeout(700)
+    ok('second song offered', pg.is_visible('#ocY'))
+    pg.click('#sheet .cancel'); pg.wait_for_timeout(200)
+    vis(pg, True); vis(pg, False); pg.wait_for_timeout(700)
+    ok('dismissed -> not offered again', pg.is_hidden('#sheet'))
+    # offer also on a cold start
+    clip(pg, 'Terceira\nBanda\n\nTom: D\n\nD         G\n   Linha inventada um\nA         D\n   Linha inventada dois\n')
+    pg.reload(); pg.wait_for_timeout(1400)
+    ok('cold start -> offer', pg.is_visible('#ocY'))
+    res.append('and granted errors: ' + json.dumps(errs)); c.close()
+
+    # iOS in Safari (not installed): search opens a new tab, app stays
+    c = ctx(b, IOS, ['clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
+    pg.goto(BASE); pg.wait_for_timeout(300)
+    with c.expect_page() as np: pg.click('#bNew'); pg.fill('#sq', 'noite de viola'); pg.click('#srch .sbtn')
+    ok('ios safari -> new tab, app stays', pg.url.startswith(BASE) and not np.value.url.startswith('x-safari'))
+    np.value.close()
+    pg.reload(); pg.wait_for_timeout(1200)
+    ok('ios reload -> paste box', pg.is_visible('#pbox'))
+    pg.fill('#pbox', FULL); pg.wait_for_timeout(500)
+    ok('ios short full song with title -> plays (not flagged partial)', pg.is_visible('#vPlay'))
+    res.append('ios errors: ' + json.dumps(errs)); c.close()
+
+    # iOS installed app: still jumps to Safari
+    c = ctx(b, IOS, [], standalone=True); pg = c.new_page()
+    pg.goto(BASE); pg.wait_for_timeout(300)
+    ok('ios app -> x-safari url', pg.evaluate("SEARCH('x')").startswith('x-safari-https://'))
+    c.close()
+    b.close()
+print('\n'.join(res))

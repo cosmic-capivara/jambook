@@ -100,7 +100,7 @@ with sync_playwright() as p:
         # search form builds URL (don't navigate)
         pg.click('#bNew'); pg.fill('#sq', 'tempo perdido')
         url = pg.evaluate("SEARCH('tempo perdido')")
-        ok(tag + ' search url ' + url, ('x-safari-https://duckduckgo.com/?q=%5C' in url) if tag == 'ios' else url.startswith('https://duckduckgo.com/?q=%5C'))
+        ok(tag + ' search url (browser tab, not installed) ' + url, url.startswith('https://duckduckgo.com/?q=%5C'))
         n0 = pg.locator(".list li.it").count()
         res.append(tag + ' songs: ' + str(n0))
         res.append(tag + ' errors: ' + json.dumps(errs))
