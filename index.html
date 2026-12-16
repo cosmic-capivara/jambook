@@ -37,6 +37,7 @@ input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100
 .cpill button{background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:16px;line-height:1;padding:12px 6px 12px 18px;min-height:44px;white-space:nowrap;cursor:pointer}
 .cpill .cpx{padding:12px 16px 12px 8px;font-size:20px;opacity:.85}
 .how.sc a.big{display:flex;align-items:center;justify-content:center;margin:2px 0 0;text-decoration:none}
+.gp.sc1{font-size:17px;text-align:center;margin:6px 0 14px}
 </style></head><body>
 
 <style>
@@ -334,7 +335,7 @@ function sheet(id){const s=S.songs.find(x=>x.id===id);if(!s)return;const sl=S.li
   h+='<button type="button" class="cancel" data-a="x">'+T('Cancelar')+'</button>';
   const E=$('sheet');E.innerHTML=h;E.querySelector('h4').textContent=s.t||T('Sem título');E.querySelector('.sub').textContent=s.a||'';
   E.querySelectorAll('[data-a="tg"]').forEach((b,i)=>{b.firstChild.textContent=S.lists[i].n});E.dataset.id=id;E.hidden=false;$('sheetBg').hidden=false}
-$('sheet').onclick=e=>{const B=e.target.closest('button');if(!B)return;if(B.dataset.a==='pix'){navigator.clipboard.writeText(PIX).then(()=>{B.textContent='Copiado! Cole no app do banco'}).catch(()=>{B.textContent=PIX});return}if(B.dataset.a==='paste'){pasteClip();return}if(B.dataset.a==='manual'){closeSheet();edit(null);return}if(B.dataset.a==='guide'){if(IOS&&SHORTCUT){scSheet();return}guide(0);return}if(B.dataset.a==='other'){otherSheet();return}if(B.dataset.a==='jbfirst'){jbFirst();return}if(B.dataset.a==='jbuse'){jbUse();return}if(B.dataset.a==='tour'){closeSheet();onboarding();return}if(B.dataset.a==='add'){addSheet();return}if(B.dataset.a==='g'){guide(+B.dataset.i);return}if(B.dataset.a==='bm'){copyBM(B);return}if(B.dataset.th){S.theme=B.dataset.th;save();applyTheme();settings();return}if(B.dataset.lg){if(B.dataset.lg!==LG){S.lang=B.dataset.lg;save();location.reload()}return}const a=B.dataset.a,id=$('sheet').dataset.id,sl=S.lists.find(l=>l.id===S.vl);
+$('sheet').onclick=e=>{const B=e.target.closest('button');if(!B)return;if(B.dataset.a==='pix'){navigator.clipboard.writeText(PIX).then(()=>{B.textContent='Copiado! Cole no app do banco'}).catch(()=>{B.textContent=PIX});return}if(B.dataset.a==='paste'){pasteClip();return}if(B.dataset.a==='manual'){closeSheet();edit(null);return}if(B.dataset.a==='guide'){if(IOS&&SHORTCUT){scSheet();return}guide(0);return}if(B.dataset.a==='scfull'){scSheet(1);return}if(B.dataset.a==='other'){otherSheet();return}if(B.dataset.a==='jbfirst'){jbFirst();return}if(B.dataset.a==='jbuse'){jbUse();return}if(B.dataset.a==='tour'){closeSheet();onboarding();return}if(B.dataset.a==='add'){addSheet();return}if(B.dataset.a==='g'){guide(+B.dataset.i);return}if(B.dataset.a==='bm'){copyBM(B);return}if(B.dataset.th){S.theme=B.dataset.th;save();applyTheme();settings();return}if(B.dataset.lg){if(B.dataset.lg!==LG){S.lang=B.dataset.lg;save();location.reload()}return}const a=B.dataset.a,id=$('sheet').dataset.id,sl=S.lists.find(l=>l.id===S.vl);
   if(a==='x'){closeSheet();return}
   if(a==='del'){closeSheet();delSong(id);return}
   if(a==='tg'){const l=S.lists.find(x=>x.id===B.dataset.l);if(l){if(l.ids.includes(id))l.ids=l.ids.filter(i=>i!==id);else l.ids.push(id);save();B.querySelector('.ck').textContent=l.ids.includes(id)?'✓':'';if(sl)lib()}return}
@@ -366,7 +367,7 @@ let lastQ='';
 function goSearch(q){lastQ=q;setPend();const u=SEARCH(q);if(IOS&&STD)location.href=u;else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
 function addSheet(){const E=$('sheet'),pt=LG==='pt';E.dataset.id='';
   const SHR=AND&&STD&&!SAM,s2=pt?'Na cifra, <b>segure o dedo na letra</b> e toque em <b>COPIAR TODA A CIFRA</b>.':SHR?T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Compartilhar</b> → <b>Jambook</b>.'):IOS&&SHORTCUT?`${T('Na cifra, toque em <b>Compartilhar</b> → <b>Copiar Cifra</b>.')} <button type="button" class="lnk" data-a="guide">${T('Instalar o atalho')}</button>`:IOS?`${T('Na cifra, toque em <b>Favoritos</b> → <b>JAMBOOK</b>.')} <button type="button" class="lnk" data-a="jbfirst">${T('Criar o botão')}</button>`:T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Copiar</b>.');
-  E.innerHTML=`<h4>${T('Adicionar música')}</h4><ol class="how"><li><b>${T('Busque a música')}</b><form class="srch" id="srch"><input id="sq" type="search" enterkeyhint="search" placeholder="${esc(T('Nome da música'))}" aria-label="${esc(T('Buscar cifra'))}"><button type="submit" class="sbtn">${T('Buscar')}</button></form></li><li>${s2}</li></ol><p class="alt"><button type="button" class="lnk" data-a="other">🔎 ${T('Prefiro buscar eu mesmo na internet')}</button></p>`;
+  E.innerHTML=`<h4>${T('Adicionar música')}</h4><ol class="how"><li><b>${T('Busque a música')}</b><form class="srch" id="srch"><input id="sq" type="search" enterkeyhint="search" placeholder="${esc(T('Nome da música'))}" aria-label="${esc(T('Buscar cifra'))}"><button type="submit" class="sbtn">${T('Buscar')}</button></form></li><li>${s2}</li></ol><button type="button" class="big sec" data-a="paste">📋 ${T('Colar cifra copiada')}</button><div id="pst" hidden></div><p class="alt"><button type="button" class="lnk" data-a="other">🔎 ${T('Prefiro buscar eu mesmo na internet')}</button></p>`;
   $('srch').onsubmit=e=>{e.preventDefault();const q=$('sq').value.trim();if(!q){$('sq').focus();return}goSearch(q)};
   E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0;$('sq').focus()}
 function parseClip(v){v=String(v||'').replace(/\r/g,'');const m=v.match(/^CNP\|(.*?)\|(.*)\n/);if(m)return{t:m[1],a:m[2],x:v.slice(m[0].length)};
@@ -407,7 +408,7 @@ function takeText(v,force){v=(v||'').trim();{const c=$('cpill');if(c)c.remove()}
   if(/^javascript:|querySelector|=>\s*[({]|completion\(/.test(v)){toast(T('Isso é código, não uma cifra. Copie a cifra na página da música.'));return}
   let r=parseClip(v);if(!r.t&&!r.a){const p=trimPage(v);if(p)r={t:p.t,a:p.a,x:v}}
   if(!r.x.trim()){toast(T('Nada para colar. Copie uma cifra primeiro.'));return}
-  lastImp=v;
+  lastImp=v;if(/^CNP\|/.test(v))try{localStorage.setItem('jb.sc','1')}catch(e){}
   const d=dupOf(v);if(d){closeSheet();open(d);toast(T('Essa música já estava salva.'));return}
   if(!force){const cc=chordCount(r.x),nl=r.x.split('\n').filter(l=>ZW(l).trim()).length;
     if(!cc){checkSheet(v,0);return}
@@ -447,9 +448,11 @@ function quickPaste(btn){const E=$('sheet');E.dataset.id='';
 async function onBack(){let st='';try{st=(await navigator.permissions.query({name:'clipboard-read'})).state}catch(e){}
   if(st==='granted'){try{const v=await navigator.clipboard.readText();if(v&&v.trim()!==lastImp&&looksCifra(v)&&!dupOf(v)){takeText(v);return}}catch(e){}}
   quickPaste(st==='prompt'&&!IOS)}
-document.addEventListener('visibilitychange',()=>{const sh=$('sheet');if(document.hidden){hidAt=Date.now();if(!sh.hidden&&sh.querySelector('[data-a=paste],#sq')&&!pend)setPend();return}if(pend&&Date.now()-pend<20*60e3){clrPend();setTimeout(onBack,150)}else{clrPend();setTimeout(onReturn,300)}});
-function scSheet(){const E=$('sheet');E.dataset.id='';
-  E.innerHTML=`<h4>${T('Cifra de qualquer site')}</h4><ol class="how sc"><li>${T('Ajustes → busque <b>Atalhos</b> → <b>Avançado</b> → ligue <b>Permitir Executar Scripts</b>.')}</li><li><a class="big" href="${esc(STD?SHORTCUT.replace(/^https:/,'x-safari-https:'):SHORTCUT)}"${STD?'':' target="_blank" rel="noopener"'}>⬇️ ${T('Instalar atalho')}</a></li><li>${T('Na cifra: <b>Compartilhar</b> → <b>Copiar Cifra</b>.')}</li></ol><button type="button" class="big sec" data-a="paste">📋 ${T('Colar cifra copiada')}</button><div id="pst" hidden></div><p class="alt"><button type="button" class="lnk" data-a="jbfirst">🔖 ${T('Prefiro o botão JAMBOOK')}</button></p><p class="alt"><button type="button" class="lnk" data-a="manual">✍️ ${T('Escrever à mão')}</button></p><button type="button" class="cancel" data-a="add">← ${T('Voltar')}</button>`;
+document.addEventListener('visibilitychange',()=>{const sh=$('sheet');if(document.hidden){hidAt=Date.now();if(!sh.hidden&&sh.querySelector('#sq')&&!pend)setPend();return}if(!sh.hidden&&sh.querySelector('ol.sc')){clrPend();scSheet();return}if(pend&&Date.now()-pend<20*60e3){clrPend();setTimeout(onBack,150)}else{clrPend();setTimeout(onReturn,300)}});
+function scSheet(full){const E=$('sheet');E.dataset.id='';const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},done=LS('jb.sc')&&!full,ins=LS('jb.scI');
+  const href=esc(STD?SHORTCUT.replace(/^https:/,'x-safari-https:'):SHORTCUT),tgt=STD?'':' target="_blank" rel="noopener"',use=T('Na cifra: <b>Compartilhar</b> → <b>Copiar Cifra</b>.');
+  E.innerHTML=`<h4>${T('Cifra de qualquer site')}</h4>${done?`<p class="gp sc1">${use}</p>`:`<ol class="how sc"><li><a class="big${ins?' sec':''}" id="scI" href="${href}"${tgt}>${ins?'✓':'⬇️'} ${T('Instalar atalho')}</a></li><li>${T('Ajustes → busque <b>Atalhos</b> → <b>Avançado</b> → ligue <b>Permitir Executar Scripts</b>.')}</li><li>${use}</li></ol>`}<button type="button" class="big sec" data-a="paste">📋 ${T('Colar cifra copiada')}</button><div id="pst" hidden></div><p class="alt">${done?`<button type="button" class="lnk" data-a="scfull">⬇️ ${T('Instalar o atalho')}</button> `:''}<button type="button" class="lnk" data-a="jbfirst">🔖 ${T('Prefiro o botão JAMBOOK')}</button></p><p class="alt"><button type="button" class="lnk" data-a="manual">✍️ ${T('Escrever à mão')}</button></p><button type="button" class="cancel" data-a="add">← ${T('Voltar')}</button>`;
+  if($('scI'))$('scI').addEventListener('click',()=>{try{localStorage.setItem('jb.scI','1')}catch(e){}});
   E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0}
 function otherSheet(){const E=$('sheet');E.dataset.id='';
   if(IOS&&SHORTCUT){scSheet();return}

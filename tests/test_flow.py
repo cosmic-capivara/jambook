@@ -138,19 +138,34 @@ with sync_playwright() as p:
     ok('android granted -> no pill', pg.locator('#cpill').count() == 0)
     c.close()
 
-    # iPhone: one sheet for the Copiar Cifra shortcut (allow scripts, install, use)
+    # iPhone: Copiar Cifra shortcut sheet = checklist (install, Settings, use); survives trips to Settings
     for sa in (False, True):
-        c = ctx(b, IOS, [], standalone=sa); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(BASE); pg.wait_for_timeout(300)
+        c = ctx(b, IOS, ['clipboard-write'], standalone=sa); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
+        pg.goto(BASE); pg.wait_for_timeout(1200)
+        if pg.locator('#cpill').count(): pg.click('#cpill .cpx')
         tag = 'ios app' if sa else 'ios safari'
         pg.click('#bNew'); pg.wait_for_timeout(200)
-        ok(tag + ' pt add sheet keeps the site copy-all step', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet'))
+        ok(tag + ' + Nova: site copy-all step + paste button', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=paste]').count() == 1)
         pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
-        t = pg.inner_text('#sheet'); a = pg.locator('#sheet a.big'); href = a.get_attribute('href'); tgt = a.get_attribute('target')
-        ok(tag + ' one sheet: 3 steps, no pages', pg.locator('#sheet ol.sc li').count() == 3 and 'Permitir Executar Scripts' in t and 'Copiar Cifra' in t and 'Passo' not in t and 'Próximo' not in t)
-        ok(tag + ' paste button kept', pg.locator('#sheet button[data-a=paste]').count() == 1)
+        t = pg.inner_text('#sheet'); a = pg.locator('#scI'); href = a.get_attribute('href'); tgt = a.get_attribute('target')
+        ok(tag + ' checklist: install first, then Settings, then use', pg.locator('#sheet ol.sc li').count() == 3 and t.index('Instalar atalho') < t.index('Permitir Executar Scripts') < t.index('Copiar Cifra') and 'Próximo' not in t)
         ok(tag + ' install link', 'icloud.com/shortcuts/' in href and (href.startswith('x-safari-https:') if sa else (href.startswith('https:') and tgt == '_blank')))
+        pg.evaluate("document.getElementById('scI').addEventListener('click',e=>e.preventDefault())")
+        pg.click('#scI')
+        # trip to Settings and back (twice): the checklist stays, install is ticked, no paste box replaces it
+        for _ in range(2):
+            vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
+        ok(tag + ' back from Settings -> checklist still there, install ticked', pg.locator('#sheet ol.sc').count() == 1 and pg.locator('#pbox').count() == 0 and pg.inner_text('#scI').startswith('✓') and pg.locator('#cpill').count() == 0)
         if not sa: pg.screenshot(path='/tmp/f_sc_sheet.png')
+        # first successful copy -> from then on, only the one-line "how to use"
+        pg.evaluate("t=>takeText(t)", 'CNP|Chuva no Telhado|Outra Banda\nTom: G\n\nG          C\n   Pinga a chuva no telhado\nD          G\n   Canto baixo pro meu lado\n'); pg.wait_for_timeout(400)
+        ok(tag + ' shortcut copy -> plays', pg.is_visible('#vPlay'))
+        pg.go_back(); pg.wait_for_timeout(300)
+        pg.click('#bNew'); pg.click('#sheet button[data-a=other]'); pg.wait_for_timeout(200)
+        ok(tag + ' after it worked -> one line, no checklist', pg.locator('#sheet ol.sc').count() == 0 and 'Copiar Cifra' in pg.inner_text('#sheet .sc1') and pg.locator('#sheet button[data-a=scfull]').count() == 1)
+        pg.click('#sheet button[data-a=scfull]'); pg.wait_for_timeout(200)
+        ok(tag + ' reinstall link -> checklist', pg.locator('#sheet ol.sc').count() == 1)
         pg.click('#sheet button[data-a=jbfirst]'); pg.click('#sheet button[data-a=g]'); pg.wait_for_timeout(200)
         ok(tag + ' JAMBOOK guide intact', '1 / 6' in pg.inner_text('#sheet') and pg.locator('#sheet button[data-a=bm]').count() == 1)
         res.append(tag + ' shortcut errors: ' + json.dumps(errs)); c.close()
