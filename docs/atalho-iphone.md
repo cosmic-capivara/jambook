@@ -4,6 +4,8 @@ O atalho fica no menu **Compartilhar** do Safari. Na página da cifra: Compartil
 
 Quando o atalho estiver pronto, publique o link do iCloud e coloque em `const SHORTCUT=''` no `index.html`. Com isso, o guia do iPhone passa a oferecer **Instalar atalho** no lugar dos 12 passos do botão JAMBOOK.
 
+Jeito mais fácil: abra **/atalho.html** no iPhone. Lá tem um botão que copia o código e os 5 passos essenciais. A receita completa abaixo inclui os passos opcionais.
+
 ## Montar o atalho (uma vez, no seu iPhone)
 
 1. **Ajustes → Apps → Atalhos → Avançado**: ligue **Permitir Executar Scripts**.

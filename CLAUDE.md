@@ -18,6 +18,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 | `functions/api/feedback.js` | Cloudflare Pages Function for the in-app feedback channel. KV binding `FB`; env var `NTFY_TOPIC` sends a push via ntfy.sh. GET/DELETE need the admin key (only its SHA-256 is in the code). |
 | `caixa.html` | Private inbox page for the feedback (key comes from the URL hash and stays in localStorage). |
 | `docs/atalho-iphone.md` | Recipe for the iPhone "Copiar cifra" Apple Shortcut (share sheet). Its code block is the `EX` extractor + `completion(s);` (`test_direct.py` fails if it goes stale). Once the owner publishes the iCloud link, set `const SHORTCUT` and the iPhone guide offers it. |
+| `atalho.html` | Helper page for the owner to build the Shortcut on the iPhone: "Copiar código" button (reads `EX` live from `index.html`) + 5 short steps. `noindex`, not linked from the app. |
 | `tests/` | Playwright browser tests. See Testing. (`CHROME` may point at any Chromium binary.) |
 
 ## How `index.html` is organized

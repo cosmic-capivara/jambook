@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Atalho Copiar cifra</title>
+<style>body{font:17px/1.45 -apple-system,system-ui,sans-serif;background:#17110f;color:#f3ece8;margin:0;padding:20px;max-width:520px}
+h1{font-size:22px}ol{padding-left:22px}li{margin:0 0 14px}b{color:#fff}
+button{width:100%;font:600 19px system-ui;padding:16px;border:0;border-radius:12px;background:#c8322a;color:#fff;margin:8px 0 22px}
+small{color:#b9aca6}</style></head><body>
+<h1>Atalho "Copiar cifra"</h1>
+<button id="c" disabled>Carregando…</button>
+<ol>
+<li>Ajustes → <b>Apps</b> → <b>Atalhos</b> → <b>Avançado</b> → ligue <b>Permitir Executar Scripts</b>.</li>
+<li>No app <b>Atalhos</b>, toque em <b>+</b> e adicione a ação <b>Executar JavaScript na Página Web</b>.</li>
+<li>Toque no código de exemplo, apague tudo e <b>cole</b> o código copiado aqui.</li>
+<li>Adicione a ação <b>Copiar para Área de Transferência</b>.</li>
+<li>No topo, dê o nome <b>Copiar cifra</b> e toque em <b>OK</b>.</li>
+</ol>
+<p><small>Para usar: na página da cifra no Safari, toque em Compartilhar → <b>Copiar cifra</b> e volte ao Jambook. Na primeira vez, toque em Permitir.</small></p>
+<script>
+// The code is the same extractor the JAMBOOK button uses, read live from the app so it never goes stale.
+fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(h=>{const k='const EX=String.raw`',i=h.indexOf(k)+k.length,code=h.slice(i,h.indexOf('`;',i))+'completion(s);';
+const b=document.getElementById('c');b.disabled=false;b.textContent='📋 Copiar código';
+b.onclick=async()=>{try{await navigator.clipboard.writeText(code)}catch(e){const t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}b.textContent='✓ Copiado! Agora siga os passos'}})
+.catch(()=>{document.getElementById('c').textContent='Sem conexão. Tente de novo.'});
+</script></body></html>
