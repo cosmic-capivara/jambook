@@ -321,7 +321,7 @@ function render(){const k=cur.tr||0;let key='';const A=[];{const m=String(cur.x|
 
 let run=false,last=0,acc=0,lock=null,hold=false;
 let stuck=0;
-function songEnd(){const L=$('song').querySelectorAll('.ln');const e=L.length?L[L.length-1]:$('song').lastElementChild;if(!e)return true;const B=document.querySelector('.bar'),bt=B&&B.getClientRects().length?B.getBoundingClientRect().top:innerHeight;return e.getBoundingClientRect().bottom<=bt-12}
+function songEnd(){const L=[...$('song').querySelectorAll('.ln')].filter(x=>x.getClientRects().length&&x.offsetHeight&&x.textContent.trim());const e=L.length?L[L.length-1]:null;if(!e)return false;const B=document.querySelector('.bar'),bt=B&&B.getClientRects().length?B.getBoundingClientRect().top:innerHeight;return e.getBoundingClientRect().bottom<=bt-12}
 function frame(t){if(!run)return;if(last&&!hold){acc+=(t-last)/1000*$('spd').value*3;const d=Math.floor(acc);if(d){const y=scrollY;window.scrollBy(0,d);acc-=d;stuck=scrollY===y?stuck+1:0}
   if(songEnd()||stuck>4||window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){stuck=0;stop();return}}
   last=t;requestAnimationFrame(frame)}
