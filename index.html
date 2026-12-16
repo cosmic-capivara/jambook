@@ -37,7 +37,7 @@ input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100
 #sheet .alt2{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 2px}#sheet .alt2 .lnk{width:auto;min-height:44px;padding:8px 12px}
 .list li.web{list-style:none;margin-top:10px}.list li.web button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:1px dashed var(--line);border-radius:14px;background:var(--card);color:var(--acc);font:inherit;font-weight:700;font-size:16px;padding:10px 14px;cursor:pointer}
 body:has(#vPlay.on){padding-top:var(--hh,64px)}body:has(#vPlay.on) header{position:fixed;top:0;left:0;right:0;z-index:20;background:var(--bg);transition:transform .25s ease}body:has(#vPlay.on) header.hid{transform:translateY(-100%)}
-</style></head><body>
+.list li.it small .mk{color:var(--acc);font-weight:700;white-space:nowrap}</style></head><body>
 
 <style>
 header{display:flex;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
@@ -227,13 +227,21 @@ let hdY=0;const hdH=()=>{const h=document.querySelector('header');if(h)document.
 addEventListener('popstate',()=>{try{closeSheet();$('pop').hidden=true}catch(e){}show('vLib',1);lib()});
 
 const added=s=>{const n=parseInt(s.id,36);return isFinite(n)&&n>1e11?n:0};
+const MC=new WeakMap();
+function songMeta(s){const x=String(s.x||''),k=s.tr||0,c=MC.get(s);if(c&&c[0]===x&&c[1]===k)return c[2];let key='';
+  const m=x.match(/(?:^|\n)[ \t\u200b]*(?:tom|key|tono|tonalidade)[ \t]*:?[ \t]*([A-G][#b]?)(m(?!aj))?(?![a-z])/i);
+  if(m)key=tr(m[1].toUpperCase()[0]+m[1].slice(1),k)+(m[2]?'m':'');
+  else{const L=x.split('\n');for(let i=0;i<L.length&&i<200&&!key;i++){const lc=cl(L[i]);if(!lc.trim()||!isChordLine(lc))continue;for(const t of toks(lc,k))if(t.c){key=tr(t.x[1],k)+(/^m(?!aj)/.test(t.x[2])?'m':'');break}}}
+  const cm=x.match(/(?:^|\n)[ \t]*(?:capo(?:traste)?|cejilla)[^\n0-9]{0,12}(\d{1,2})/i);
+  const r={key,capo:cm?+cm[1]:0};MC.set(s,[x,k,r]);return r}
+function metaHtml(s){let r;try{r=songMeta(s)}catch(e){return esc(s.a||'')}const p=[];if(s.a)p.push(esc(s.a));if(r.key)p.push(`<span class="mk">${T('Tom')} ${esc(r.key)}</span>`);if(r.capo)p.push(`<span class="mk">Capo ${r.capo}</span>`);return p.join(' · ')}
 function lib(){const q=$('q').value.toLowerCase(),sl=S.lists.find(l=>l.id===S.vl);if(!sl)S.vl='all';try{nudge(sl,q)}catch(e){}
   $('chips').innerHTML=[`<button type="button" class="chip" data-vl="all" aria-pressed="${!sl}">${T('Todas')}</button>`].concat(S.lists.map(l=>`<button type="button" class="chip" data-vl="${esc(l.id)}" aria-pressed="${sl===l}">${esc(l.n)}</button>`),`<button type="button" class="chip add" id="slNew">${T('+ Setlist')}</button>`).join('');
   $('sort').hidden=!!sl;$('slbar').hidden=!sl;if(sl)$('slName').value=sl.n;else $('picker').hidden=true;
   let L;if(sl)L=sl.ids.map(id=>S.songs.find(s=>s.id===id)).filter(Boolean);
   else{L=S.songs.slice();const k=S.sort;L.sort(k==='new'?(a,b)=>added(b)-added(a):k==='rec'?(a,b)=>(b.op||0)-(a.op||0):k==='ar'?(a,b)=>(a.a||'').localeCompare(b.a||'','pt')||a.t.localeCompare(b.t,'pt'):(a,b)=>a.t.localeCompare(b.t,'pt'))}
   L=L.filter(s=>(s.t+' '+s.a).toLowerCase().includes(q));
-  $('list').classList.toggle('sl',!!sl);$('list').innerHTML=L.length?L.map((s,i)=>`<li class="it"><button type="button" data-id="${esc(s.id)}"><b>${sl?(i+1)+'. ':''}${esc(s.t||T('Sem título'))}</b><small>${esc(s.a||'')}</small></button>${sl?`<span class="ord"><button type="button" data-mv="up" data-sid="${esc(s.id)}" aria-label="${esc(T('Subir'))}" ${i===0?'disabled':''}>▲</button><button type="button" data-mv="dn" data-sid="${esc(s.id)}" aria-label="${esc(T('Descer'))}" ${i===L.length-1?'disabled':''}>▼</button></span>`:''}<button type="button" class="more" data-more="${esc(s.id)}" aria-label="Opções"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></li>`).join(''):`<li class="empty">${sl?T('Setlist vazia. Toque em “+ Músicas”.'):S.songs.length?T('Nada encontrado.'):T('Nenhuma música ainda.')}</li>`;
+  $('list').classList.toggle('sl',!!sl);$('list').innerHTML=L.length?L.map((s,i)=>`<li class="it"><button type="button" data-id="${esc(s.id)}"><b>${sl?(i+1)+'. ':''}${esc(s.t||T('Sem título'))}</b><small>${metaHtml(s)}</small></button>${sl?`<span class="ord"><button type="button" data-mv="up" data-sid="${esc(s.id)}" aria-label="${esc(T('Subir'))}" ${i===0?'disabled':''}>▲</button><button type="button" data-mv="dn" data-sid="${esc(s.id)}" aria-label="${esc(T('Descer'))}" ${i===L.length-1?'disabled':''}>▼</button></span>`:''}<button type="button" class="more" data-more="${esc(s.id)}" aria-label="Opções"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></li>`).join(''):`<li class="empty">${sl?T('Setlist vazia. Toque em “+ Músicas”.'):S.songs.length?T('Nada encontrado.'):T('Nenhuma música ainda.')}</li>`;
   if(!sl&&(q||!S.songs.length))$('list').insertAdjacentHTML('beforeend',`<li class="web"><button type="button" data-web="1">🔎 ${q?T('Buscar cifra de')+' “'+esc($('q').value.trim())+'”':T('Buscar uma música')}</button></li>`);
   $('bk').value=JSON.stringify({songs:S.songs,lists:S.lists})}
 function pick(){const sl=S.lists.find(l=>l.id===S.vl);if(!sl)return;$('picker').hidden=false;
