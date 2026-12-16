@@ -20,7 +20,8 @@ small{color:#b9aca6}</style></head><body>
 <p><small>Para usar: na página da cifra no Safari, toque em Compartilhar, <b>role até o fim</b> e toque em <b>Copiar cifra</b> e volte ao Jambook. Na primeira vez, toque em Permitir.</small></p>
 <script>
 // The code is the same extractor the JAMBOOK button uses, read live from the app so it never goes stale.
-fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(h=>{const k='const EX=String.raw`',i=h.indexOf(k)+k.length,code=h.slice(i,h.indexOf('`;',i))+'completion(s);';
+// Wrapped in a function: Shortcuts runs it at the page's top level, where the site's own variables (t, a, x…) already exist.
+fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(h=>{const k='const EX=String.raw`',i=h.indexOf(k)+k.length,code='(()=>{'+h.slice(i,h.indexOf('`;',i))+'completion(s)})();';
 const b=document.getElementById('c');b.disabled=false;b.textContent='📋 Copiar código';
 b.onclick=async()=>{try{await navigator.clipboard.writeText(code)}catch(e){const t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}b.textContent='✓ Copiado! Agora siga os passos'}})
 .catch(()=>{document.getElementById('c').textContent='Sem conexão. Tente de novo.'});

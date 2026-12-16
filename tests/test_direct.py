@@ -94,10 +94,15 @@ with sync_playwright() as p:
     i = src.find('const EX=String.raw`') + 20; EXC = src[i:src.find('`;', i)]
     doc = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'atalho-iphone.md')).read()
     code = doc.split('```js\n')[1].split('\n```')[0]
-    ok('shortcut doc code = current extractor', code == EXC + 'completion(s);')
+    ok('shortcut doc code = current extractor', code == '(()=>{' + EXC + 'completion(s)})();')
     c = ctx(b, IOS); pg = c.new_page(); chordPage(pg)
-    out = pg.evaluate("c=>new Promise(r=>{window.completion=r;(0,eval)(c)})", code)
-    ok('shortcut code extracts chords', out.startswith('CNP|Chuva no Telhado|Outra Banda\n') and 'Pinga a chuva' in out)
+    pg.add_script_tag(content='let t=1,a=2,x=3,k=4,c=5;')  # the site's own globals
+    run = "c=>new Promise((r,j)=>{window.completion=r;try{(0,eval)(c)}catch(e){j(e)}})"
+    out = pg.evaluate(run, code); out2 = pg.evaluate(run, code)
+    ok('shortcut code extracts chords (page has its own t/a/x, run twice)', out == out2 and out.startswith('CNP|Chuva no Telhado|Outra Banda\n') and 'Pinga a chuva' in out)
+    # the helper page copies the same code
+    pg.goto(BASE + 'atalho.html'); pg.wait_for_timeout(500); pg.click('#c'); pg.wait_for_timeout(300)
+    ok('atalho.html copies the doc code', pg.evaluate('navigator.clipboard.readText()') == code)
     c.close()
     b.close()
 print('\n'.join(res))
