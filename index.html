@@ -388,7 +388,7 @@ function sheet(id){const s=S.songs.find(x=>x.id===id);if(!s)return;const sl=S.li
   h+='<button type="button" class="cancel" data-a="x">'+T('Cancelar')+'</button>';
   const E=$('sheet');E.innerHTML=h;E.querySelector('h4').textContent=s.t||T('Sem título');E.querySelector('.sub').textContent=s.a||'';
   E.querySelectorAll('[data-a="tg"]').forEach((b,i)=>{b.firstChild.textContent=S.lists[i].n});E.dataset.id=id;E.hidden=false;$('sheetBg').hidden=false}
-$('sheet').onclick=e=>{const B=e.target.closest('button');if(!B)return;if(B.dataset.a==='pix'){navigator.clipboard.writeText(PIX).then(()=>{B.textContent='Copiado! Cole no app do banco'}).catch(()=>{B.textContent=PIX});return}if(B.dataset.a==='paste'){pasteClip();return}if(B.dataset.a==='manual'){closeSheet();edit(null);return}if(B.dataset.a==='pdf'){pickPDF();return}if(B.dataset.a==='tour'){closeSheet();onboarding();return}if(B.dataset.a==='add'){addSheet();return}if(B.dataset.th){S.theme=B.dataset.th;save();applyTheme();settings();return}
+$('sheet').onclick=e=>{const B=e.target.closest('button');if(!B)return;if(B.dataset.a==='pix'){navigator.clipboard.writeText(PIX).then(()=>{B.textContent='Copiado! Cole no app do banco'}).catch(()=>{B.textContent=PIX});return}if(B.dataset.a==='paste'){pasteClip();return}if(B.dataset.a==='manual'){closeSheet();edit(null);return}if(B.dataset.a==='pdf'){pickPDF(B);return}if(B.dataset.a==='tour'){closeSheet();onboarding();return}if(B.dataset.a==='add'){addSheet();return}if(B.dataset.th){S.theme=B.dataset.th;save();applyTheme();settings();return}
 if(B.dataset.a==='autosp'){AUTO=!AUTO;S.as=AUTO?undefined:false;save();if(cur&&!AUTO){$('spd').value=cur.sp||2;$('spdV').textContent=$('spd').value}updAuto();settings();return}if(B.dataset.lg){if(B.dataset.lg!==LG){S.lang=B.dataset.lg;save();location.reload()}return}const a=B.dataset.a,id=$('sheet').dataset.id,sl=S.lists.find(l=>l.id===S.vl);
   if(a==='x'){closeSheet();return}
   if(a==='del'){closeSheet();delSong(id);return}
@@ -471,7 +471,9 @@ function takeText(v,force){v=(v||'').trim();
 // every piece of text at its horizontal position. Title/artist come from the biggest lines on top, else the file name.
 let PDFJS=null;
 async function pdfLib(){if(!PDFJS){PDFJS=await import('./vendor/pdfjs/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs'}return PDFJS}
-function pickPDF(){const I=document.createElement('input');I.type='file';I.accept='application/pdf,.pdf,image/*';I.multiple=true;I.style.display='none';document.body.appendChild(I);
+function pickPDF(B){const I=document.createElement('input');I.type='file';I.accept='application/pdf,.pdf,image/*';I.multiple=true;
+  const r=B&&B.getBoundingClientRect?B.getBoundingClientRect():{left:0,top:innerHeight-60,width:innerWidth,height:44};
+  Object.assign(I.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity:'0',pointerEvents:'none',zIndex:'-1'});document.body.appendChild(I);
   I.onchange=()=>{const F=[...I.files];I.remove();if(F.length)importPDFs(F)};I.click()}
 function pdfLines(items){
   const P=items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5],h:Math.abs(it.transform[3])||it.height||10,w:it.width}));
