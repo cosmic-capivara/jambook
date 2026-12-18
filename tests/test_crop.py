@@ -42,6 +42,7 @@ with sync_playwright() as p:
                 pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(200)
                 pg.fill('#pbox', T); pg.wait_for_timeout(500)
                 if pg.is_visible('#nmT'): pg.fill('#nmT', 'X'); pg.click('#nmf .big'); pg.wait_for_timeout(300)
+                if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(300)   # same name already saved: keep both
             else:                 # saved raw, cleaned at display
                 pg.click('#bNew'); pg.click('#sheet button[data-a=manual]')
                 pg.fill('#fT', 'X'); pg.fill('#fX', T); pg.click('#fSave'); pg.wait_for_timeout(400)

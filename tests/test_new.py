@@ -134,6 +134,7 @@ with sync_playwright() as p:
     pg.click('#bNew'); pg.wait_for_timeout(200)
     pg.evaluate("t=>navigator.clipboard.writeText(t)", UG_PAGE)
     pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(500)
+    if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(400)   # same name already saved: keep both
     ok('and UG page -> title guessed, plays', pg.is_visible('#vPlay') and 'NOITE DE VIOLA' in pg.inner_text('#pT').upper())
     t = pg.inner_text('#song')
     ok('and UG page trimmed', 'Morning light' in t and 'Privacy Policy' not in t and 'Related tabs' not in t and 'Search' not in t)
@@ -143,9 +144,11 @@ with sync_playwright() as p:
     pg.click('#bNew')
     pg.evaluate("t=>navigator.clipboard.writeText(t)", CC_PAGE)
     pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(400)
+    if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(400)   # same name already saved: keep both
     ok('and CC dump -> asks name', pg.is_visible('#nmT'))
     pg.screenshot(path='/tmp/n_name.png')
     pg.fill('#nmT', 'Noite de Viola'); pg.fill('#nmA', 'Banda Exemplo'); pg.click('#nmf .big'); pg.wait_for_timeout(400)
+    if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(400)   # same name already saved: keep both
     t = pg.inner_text('#song')
     ok('and CC dump trimmed', 'Sol na jane' in t and 'Refrão' in t and 'noite é longa' in t and 'Termos de uso' not in t and 'Cifragem' not in t and 'Mais tocadas' not in t)
     ok('and CC dump intro kept', 'C7M Am7 Bm7 Em' in t)
