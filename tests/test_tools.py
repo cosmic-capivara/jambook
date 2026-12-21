@@ -96,7 +96,7 @@ with sync_playwright() as p:
         pg.evaluate("x=>{localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))}", None)
         if perm: pg.evaluate('t=>navigator.clipboard.writeText(t)', first); pg.reload()
         else: pg.reload(); pg.wait_for_timeout(900); pg.tap('#sheet [data-a=paste]') if pg.is_visible('#sheet [data-a=paste]') else None; pg.wait_for_timeout(300); pg.evaluate('x=>takeText(x)', first)
-        pg.wait_for_url('**/simplificada.html', timeout=8000); n = len(hits)
+        pg.wait_for_selector('#simG', timeout=8000); pg.tap('#simG'); pg.wait_for_url('**/simplificada.html', timeout=8000); n = len(hits)
         if perm and second: pg2 = pg.context.new_page(); pg2.goto(BASE + 'manifest.webmanifest'); pg2.evaluate('t=>navigator.clipboard.writeText(t)', second); pg2.close()
         pg.goto(BASE); pg.wait_for_timeout(1500); return pg, hits, n
     pg, hits, n = trip(GOOD, True); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")
@@ -112,11 +112,24 @@ with sync_playwright() as p:
     pg = page(b, AND); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900); pg.evaluate('x=>takeText(x)', GOOD); pg.wait_for_timeout(600)
     ok('normal sheet: no notice', not pg.is_visible('#sheet'))
     ok('normal sheet: no trip', pg.url.startswith(BASE) and pg.is_visible('#vPlay'))
-    # the notice: says why, can be declined (stays declined), and its button goes right away
+    # the notice asks: nothing opens by itself, "Abrir assim mesmo" keeps the riff sheet, the other button goes
+    def notice(ua, txt):
+        pg = page(b, ua); hits = []; pg.context.route('**/simplificada.html', lambda r: (hits.append(1), r.fulfill(body='x', content_type='text/html'))); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900)
+        pg.evaluate('x=>takeText(x)', txt); pg.wait_for_timeout(500); return pg, hits
     for act in ('#simX', '#simG'):
-        pg = page(b, AND); hits = []; pg.context.route('**/simplificada.html', lambda r: (hits.append(1), r.fulfill(body='x', content_type='text/html'))); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900)
-        pg.evaluate('x=>takeText(x)', HEAD + RIFFS); pg.wait_for_timeout(500); ok('notice shown, nothing over it', 'quase só riff' in pg.inner_text('#sheet') and not hits and not pg.is_visible('#toast')); pg.tap(act); pg.wait_for_timeout(5200 if act == '#simX' else 900)
+        pg, hits = notice(AND, HEAD + RIFFS); pg.wait_for_timeout(5000 if act == '#simX' else 0)
+        ok('notice waits for the person', 'quase só riff' in pg.inner_text('#sheet') and 'Abrir versão simplificada' in pg.inner_text('#sheet') and 'Abrir assim mesmo' in pg.inner_text('#sheet') and not hits and not pg.is_visible('#toast')); pg.tap(act); pg.wait_for_timeout(900)
         ok(act + (' keeps the riff sheet, no trip' if act == '#simX' else ' goes at once'), (not hits and pg.is_visible('#vPlay') and not pg.is_visible('#sheet')) if act == '#simX' else len(hits) == 1)
+    # mostly-tab songs are never an empty page: the tab is shown, cut to the width of the screen
+    row = lambda n, a: n + '|' + (a * 4 + '|') * 5 + '\n'
+    LONG = row('E', '----') + row('B', '----') + row('G', '--4-') + row('D', '-12-') + row('A', '2---') + row('E', '---0')
+    for nm, txt in (('tab only', '[Intro]\n\n' + LONG + '\n[Tab - Refrão]\n\n   E5        D5\n' + LONG), ('tab + lyrics', '[Intro]\n\n' + LONG + '\n[Verso]\n\n' + LONG + '\nPoeira na estrada velha\nRádio no talo e chapéu\nCaminhão na serra\nVem comigo agora\n')):
+        pg, hits = notice(AND, HEAD + txt); pg.tap('#simX'); pg.wait_for_timeout(300)
+        m = pg.evaluate("[...document.querySelectorAll('#song .tbk pre')].map(p=>[p.textContent,p.scrollWidth-p.clientWidth])"); J = [x[0].split('\n') for x in m]
+        ok(nm + ' shows the tab, nothing cut off', len(m) >= 4 and all(x[1] <= 1 for x in m) and all(l[0] in 'EBGDA ' for x in J for l in x) and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        whole = ''.join(next(l for l in x if l.startswith('D|'))[2:] for x in J[:len(J) // 2]); ok(nm + ' no note lost', whole.count('12') == 20)
+        ok(nm + ' sections and lyrics', ('Refrão' in pg.inner_text('#song') and 'D5' in pg.inner_text('#song')) if nm == 'tab only' else 'Caminhão' in pg.inner_text('#song'))
+        k = len(m); [pg.tap('#fUp') for _ in range(6)]; ok(nm + ' bigger font still fits', pg.evaluate("[...document.querySelectorAll('#song .tbk pre')].every(p=>p.scrollWidth-p.clientWidth<=1)") and pg.evaluate("document.querySelectorAll('#song .tbk pre').length") >= k)
     b.close()
     # tuner with a fake microphone
     d = tempfile.mkdtemp()
