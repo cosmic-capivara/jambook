@@ -115,7 +115,7 @@ with sync_playwright() as p:
     # the notice: says why, can be declined (stays declined), and its button goes right away
     for act in ('#simX', '#simG'):
         pg = page(b, AND); hits = []; pg.context.route('**/simplificada.html', lambda r: (hits.append(1), r.fulfill(body='x', content_type='text/html'))); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900)
-        pg.evaluate('x=>takeText(x)', HEAD + RIFFS); pg.wait_for_timeout(500); ok('notice shown, nothing over it', 'quase só riff' in pg.inner_text('#sheet') and not hits and not pg.is_visible('#toast')); pg.tap(act); pg.wait_for_timeout(3300 if act == '#simX' else 900)
+        pg.evaluate('x=>takeText(x)', HEAD + RIFFS); pg.wait_for_timeout(500); ok('notice shown, nothing over it', 'quase só riff' in pg.inner_text('#sheet') and not hits and not pg.is_visible('#toast')); pg.tap(act); pg.wait_for_timeout(5200 if act == '#simX' else 900)
         ok(act + (' keeps the riff sheet, no trip' if act == '#simX' else ' goes at once'), (not hits and pg.is_visible('#vPlay') and not pg.is_visible('#sheet')) if act == '#simX' else len(hits) == 1)
     b.close()
     # tuner with a fake microphone
