@@ -134,3 +134,6 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - **Foto tirada na hora** (`#camIn`, `capture`): `bwCanvas()` endireita (`skew`), usa limiar local e apaga a mesa em volta; print escuro é invertido. Uma imagem só → `askName()` confirma o nome.
 - **Limpeza**: `secLine()` ("[Refrão] (2x)", "Riff 2 (2x)", "Solo 2 (…)" viram seção; seção vazia some), réguas de P.M., N.C., "Obs:", tablatura com travessão (—).
 - Restaurar backup mantém `k`, `cp`, `sm`, `bpm`.
+- **Instalar no iPhone por versão do Safari** (`iosIn()`, `Version/NN` no UA; app instalado não tem → usa a mais nova): 27+ = ≡ ao lado do endereço → Compartilhar → Ver Mais (desenhos, ainda sem prints reais); 26 = ••• → Compartilhar (prints); antes = Compartilhar na barra. Os passos finais são os mesmos.
+- **Tap tempo** (`.mtap`, `tapUI()`): botão grande com contorno logo abaixo do BPM ("Descobrir o BPM"); nunca inicia o som. Iniciar é o único botão vermelho, embaixo.
+- **Feedback geral → Problema**: seletor de música (`#fbS`); escolhida uma, vai como `k:'cifra'` com o texto junto.

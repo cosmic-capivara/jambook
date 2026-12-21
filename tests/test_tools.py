@@ -45,6 +45,20 @@ with sync_playwright() as p:
             pg.evaluate('closeSheet()'); pg.fill('#q', 'caf'); pg.tap('#list .more'); ok('ios ... menu opens once', pg.is_visible('#sheet [data-a=edit]'))
         else: ok('android has no labels', pg.locator('.hzl').count() == 0)
         ok(tag + ' errors: ' + str(pg.errs), not pg.errs)
+    # iPhone install guide follows the Safari version
+    for v, n, first in (('27.3', 6, '≡'), ('26.4', 5, '•••'), ('18.0', 4, 'Compartilhar')):
+        pg = page(b, IOS.replace('Version/18.0', 'Version/' + v)); pg.tap('#tabs [data-v=vHelp]'); pg.tap('[data-h=inst]')
+        ok(f'install guide Safari {v}', pg.locator('.tsl').count() == n and first in pg.inner_text('.tcap')); ok(f'errors: {pg.errs}', not pg.errs)
+    # tap tempo finds the BPM without starting the sound
+    pg = page(b); pg.tap('#tabs [data-v=vMetro]')
+    for _ in range(5): pg.evaluate("document.querySelector('.mtap').click()"); pg.wait_for_timeout(500)
+    v = int(pg.inner_text('.mv')); ok(f'tap tempo ~120 ({v}), not started', 105 <= v <= 125 and 'Iniciar' in pg.inner_text('.tbig') and 'BPM' in pg.inner_text('.mtap'))
+    pg.wait_for_timeout(2400); ok('tap button resets', 'Descobrir' in pg.inner_text('.mtap'))
+    # "Problema" in the general form can carry a song
+    pg.evaluate("takeText('CNP|Lua de Barro|Banda Exemplo\\nG      D\\nPoeira na estrada\\nEm     C\\nVento no quintal')"); pg.wait_for_timeout(400); sent = []
+    pg.route('**/api/feedback', lambda r: (sent.append(r.request.post_data_json), r.fulfill(json={'ok': True}))); pg.evaluate('feedback()')
+    ok('feedback: no song picker for ideas', not pg.is_visible('#fbS')); pg.tap('[data-k=bug]'); pg.select_option('#fbS', index=1); pg.fill('#fbM', 'veio lixo'); pg.tap('#fbGo'); pg.wait_for_timeout(400)
+    ok('feedback: song text goes along', bool(sent) and sent[0]['k'] == 'cifra' and sent[0]['song']['t'] == 'Lua de Barro' and 'Poeira' in sent[0]['song']['x'])
     # cleaning: riff-heavy sheets
     pg = page(b)
     X = 'Tom: D\nAfinação: D A D G B E\n\n[Intro] D5  F5  G5\n\n[Riff 1]\n\nD|--0-0-0--3-3-3--|\nA|--0-0-0--3-3-3--|\n   PM - - - - |   PM - - |\n\n[Primeira Parte]\n\nD5              F5\nPoeira subindo na estrada de barro\nG5              D5\nRádio no talo e chapéu na cabeça\n\nRiff 2 (2x)\n\nG:——7——7——5——|\nD:——5——5——3——|\n\n[Refrão] (2x)\n\nN.C.\nVem com a gente\nD5    F5    G5\nVem correndo pra cá\n\nSolo 2 (a outra guitarra repete o tema)\n\nObs: afine a sexta corda em D\n\nVerso 2 (2x):\nD5        F5\nBarro no sapato\nG5        D5\nSol no varal'
