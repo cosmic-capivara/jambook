@@ -384,7 +384,8 @@ function riffs(I){const L=[];for(let i=0;i<I.length;i++){let l=I[i];if(/^\s*\[[^
     if(row){flush();O.push('')}put(l)}
   flush();return{L:O,rf,ly,wc}}
 // How close a saved text is to "lyrics with chords over them": rf = riff-based, good = clearly lyrics + chords
-function sheetFit(x){const q=riffs(String((trimPage(x)||{}).x||x).replace(/\r/g,'').replace(/[\u200b-\u200d\ufeff]/g,'').split('\n').map(secLine));return{rf:q.rf,good:!q.rf&&q.ly>=4&&q.wc/q.ly>=.2}}
+// (bare = mostly tab, no chords over the lyrics, chords not even named: "Killing…"-style sheets)
+function sheetFit(x){const nt=String(x).split('\n').filter(l=>isTab(ZW(l))).length,q=riffs(String((trimPage(x)||{}).x||x).replace(/\r/g,'').replace(/[\u200b-\u200d\ufeff]/g,'').split('\n').map(secLine));return{rf:q.rf,bare:nt>=6&&(q.ly<4||q.wc/q.ly<.2),good:!q.rf&&q.ly>=4&&q.wc/q.ly>=.2}}
 const SEC=/^\s*(intro|verse|verso|chorus|coro|refr[aã]o|bridge|ponte|solo|outro|final|pre-?chorus|pr[eé]-?refr[aã]o|interlude|instrumental|riff|parte)\s*\d*\s*:?\s*$/i;
 const inl=l=>{if(hdr(l)||!/\[[A-G][#b]?[^\]\s]{0,8}\]/.test(l))return null;let c='',y='',last=0,m;const re=/\[([^\]]+)\]/g;
   while(m=re.exec(l)){y+=l.slice(last,m.index);const p=y.length;c=c.length<p?c.padEnd(p):c+(c?' ':'');c+=m[1];last=re.lastIndex}
@@ -549,9 +550,9 @@ let lastQ='';
 // version of the same song opens right away (once per song, sv). Back here, a sheet with chords over the lyrics quietly takes
 // the place of the riff one; anything else leaves the riff one as it is. Nothing is explained to the person.
 // Address: <artist>/<song>/simplificada.html; the site shows the normal sheet when there is none. Names whose address can't be
-// guessed (loose articles, "&", parentheses…) go through the search instead, which never lands on an error page.
+// guessed ("e" in the middle is sometimes dropped; "&", parentheses…; a loose "a"/"o" in the middle is nearly always dropped: hard-as-rock) go through the search instead, which never lands on an error page.
 const simpGet=()=>{try{const p=JSON.parse(localStorage.getItem('jb.simp')||'null');return p&&Date.now()-p[0]<20*60e3?S.songs.find(s=>s.id===p[1])||null:null}catch(e){return null}},simpClr=()=>{try{localStorage.removeItem('jb.simp')}catch(e){}};
-function simpleUrl(s){const sl=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'-'),ok=v=>/^[a-z0-9-]+$/.test(sl(v))&&!/(^|-)(o|a|os|as|e|the)(-|$)/.test(sl(v));
+function simpleUrl(s){const sl=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\./g,'').replace(/\//g,' ').trim().replace(/\s+/g,'-').replace(/-(?:[ao]-)+/g,'-'),ok=v=>/^[a-z0-9-]+$/.test(sl(v))&&!/-e(-|$)|^(a|os|as)-/.test(sl(v));
   if(s.a&&ok(s.t)&&ok(s.a)){const u='https://www.cifraclub.com.br/'+sl(s.a)+'/'+sl(s.t)+'/simplificada.html';return IOS?u.replace(/^https:/,'x-safari-https:'):u}
   return SEARCH(s.t+' '+(s.a||''),1)}
 function goSimple(s){s.sv=1;save();lastQ=s.t;try{localStorage.setItem('jb.simp',JSON.stringify([Date.now(),s.id]))}catch(e){}setPend();location.href=simpleUrl(s)}
@@ -596,7 +597,7 @@ function trimPage(v){const L=String(v).replace(/\r/g,'').split('\n');if(L.length
   {const cm=String(v).match(/capo(?:traste)?[ \t]*:?[ \t]*(?:na |on |no )?(\d{1,2})/i);if(cm&&!/capo/i.test(x.slice(0,300)))x='Capo: '+cm[1]+'\n'+x}
   let t='',ar='';for(let i=Math.max(0,a-80);i<a;i++){const m=Z(i).trim().match(/^(.{2,60}?)\s+(?:chords|tabs?|cifra|acordes|ukulele chords)\s+(?:by|de|por|-)\s+(.{2,50})$/i);if(m){t=m[1];ar=m[2]}}
   return{t,a:ar,x}}
-function looksCifra(v){return chordCount(v)>=2}
+function looksCifra(v){return chordCount(v)>=2||(LG==='pt'&&!!parseClip(v).t&&sheetFit(parseClip(v).x).bare)}
 function takeText(v,force){v=(v||'').trim();
   if(!v){toast(T('Nada para colar. Copie uma cifra primeiro.'));return}
   if(/^https?:\/\/\S+$/.test(v)){toast(LG==='pt'?'Isso é só o link. Na página da cifra, segure o dedo na letra e toque em Copiar toda a cifra.':T('Isso é um link. Abra a página no navegador e use Copiar cifra.'));return}
@@ -606,7 +607,7 @@ function takeText(v,force){v=(v||'').trim();
   lastImp=v;
   const sp=simpGet(),d=dupOf(v);if(d){simpClr();closeSheet();open(d);if(d!==sp)toast(T('Essa música já estava salva.'));return}
   if(!force){const cc=chordCount(r.x),nl=r.x.split('\n').filter(l=>ZW(l).trim()).length;
-    if(!cc){checkSheet(v,0);return}
+    if(!cc&&!(LG==='pt'&&(r.t||sp)&&sheetFit(r.x).bare)){checkSheet(v,0);return}
     if(!r.t&&cc<4&&nl<10){checkSheet(v,1);return}}
   if(sp){simpClr();const a=NK(r.t),b=NK(sp.t);if(!a||a===b||a.includes(b)||b.includes(a)){lastQ='';if(sheetFit(r.x).good){replaceSong(sp,r);toast('✓ '+T('Salva na biblioteca'))}closeSheet();open(sp);return}}
   if(!r.t){askName(r);return}
@@ -755,7 +756,7 @@ function askDup(old,more){return new Promise(res=>{const E=$('sheet');E.dataset.
 async function addSong(r){const q0=lastQ,old=sameSong(r);if(old){const {d}=await askDup(old,false);
     if(d==='skip'){closeSheet();return}if(d==='rep'){lastQ='';cur=replaceSong(old,r);closeSheet();open(cur);toast('✓ '+T('Cifra substituída'));return}r={...r,t:nextName(r.t)}}
   lastQ='';cur=Object.assign({id:Date.now().toString(36),tr:0,sp:2},{t:r.t.trim()||T('Sem título'),a:(r.a||'').trim(),x:r.x});S.songs.push(cur);save();closeSheet();open(cur);toast('✓ '+T('Salva na biblioteca'));
-  if(LG==='pt'&&!r.ph&&(q0||(navigator.userActivation&&navigator.userActivation.isActive))&&sheetFit(cur.x).rf)goSimple(cur)}
+  if(LG==='pt'&&!r.ph&&(q0||(navigator.userActivation&&navigator.userActivation.isActive))){const f=sheetFit(cur.x);if(f.rf||f.bare)goSimple(cur)}}
 function checkSheet(v,k){const E=$('sheet');E.dataset.id='';
   const how=LG==='pt'?'Na cifra, <b>segure o dedo na letra</b> e toque em <b>COPIAR TODA A CIFRA</b>.':T('Na cifra, <b>segure o dedo no texto</b> → <b>Selecionar tudo</b> → <b>Copiar</b>.');
   E.innerHTML=`<h4>${k?T('Parece que só um pedaço da cifra foi copiado'):T('Não encontrei acordes nesse texto')}</h4><p class="sub">${how}</p><button type="button" class="big" id="ckR">↻ ${T('Tentar de novo')}</button><button type="button" class="big sec" id="ckS">${T('Salvar mesmo assim')}</button><button type="button" class="cancel" data-a="x">${T('Cancelar')}</button>`;
