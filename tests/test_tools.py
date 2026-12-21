@@ -74,6 +74,7 @@ with sync_playwright() as p:
     want = ['[Intro]', 'G5 A5 D5', '[Riff 1]', 'E5 D5 E5 (2x)', 'G5 C5', '[Primeira Parte]', 'E5 D5 E5 (2x)', 'G5 C5', 'Poeira subindo na estrada de barro', 'Rádio no talo e chapéu na cabeça', 'Ela me disse: vem comigo agora', 'Caminhão velho roncando na serra',
             '[Refrão]', 'D5 F5 (4x)', 'Vem com a gente dançar', 'Vem correndo pra cá', '[Primeira Parte com Variação na Letra]', 'E5 D5 E5 (2x)', 'G5 C5', 'Barro no sapato novo', 'Sol batendo no varal', '[Refrão]', 'D5 F5 (4x)', 'Vem com a gente dançar']
     ok('riff song: sections, riff chords and lyrics' + ('' if got == want else ' ' + str(got)), got == want); ok('tuning found after a zero-width space', 'D A D G B E' in pg.inner_text('#pA'))
+    if pg.is_visible('#simX'): pg.tap('#simX')
     ok('special tuning shown and picked in the tuner', 'D A D G B E' in pg.inner_text('#pA')); pg.tap('#pTn'); pg.wait_for_timeout(200); ok('tuner opens in Drop D', pg.get_attribute('[data-tk=drop]', 'aria-pressed') == 'true')
     # photo of a sheet: read on the device, then the name is confirmed. Grey, uneven paper (a fixed threshold turned it black)
     q = b.new_page(viewport={'width': 720, 'height': 560}); q.set_content('<body style="margin:0;background:linear-gradient(120deg,#c9c5bd,#7f7b75);font:22px/1.45 monospace;padding:40px;white-space:pre;color:#111"><b style="font:700 40px Arial">Lua na Estrada</b>\n\nG               D/F#\nSol na janela, café no fogão\nEm              C\nCorda nova esperando a canção\nG               D/F#\nPé batendo devagar no chão</body>')
@@ -106,10 +107,17 @@ with sync_playwright() as p:
     TAB = 'E|-----------|\nB|-----------|\nG|-----------|\nD|-4--2--4---|\nA|-2--2--2---|\nE|----0------|\n'
     pg, hits, n = trip(GOOD, True, HEAD + '[Intro]\n\n[Guitarra 1]\n\n' + TAB + '\n[Verso]\n\n' + TAB + '\nPoeira na estrada velha\nRádio no talo e chapéu\nCaminhão na serra\nVem comigo agora\n'); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")
     ok('tab-only sheet (no chord names) also goes for the simplified one', n == 1 and len(so) == 1 and 'Capotraste' in so[0]['x'] and pg.is_visible('#vPlay') and not pg.is_visible('#sheet'))
-    pg, hits, n = trip('', False); ok('without clipboard permission: one button + open mine', pg.is_visible('#spO')); pg.tap('#spO'); pg.wait_for_timeout(300)
+    pg, hits, n = trip('', False); ok('without clipboard permission: one button + open mine', pg.is_visible('#spO') and 'Colar versão simplificada' in pg.inner_text('#sheet')); pg.tap('#spO'); pg.wait_for_timeout(300)
     ok('open mine -> riff sheet', pg.is_visible('#vPlay') and 'E5' in pg.inner_text('#song') and pg.evaluate("localStorage.getItem('jb.simp')") is None)
     pg = page(b, AND); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900); pg.evaluate('x=>takeText(x)', GOOD); pg.wait_for_timeout(600)
-    ok('normal sheet: no trip', pg.url.startswith(BASE) and pg.is_visible('#vPlay')); b.close()
+    ok('normal sheet: no notice', not pg.is_visible('#sheet'))
+    ok('normal sheet: no trip', pg.url.startswith(BASE) and pg.is_visible('#vPlay'))
+    # the notice: says why, can be declined (stays declined), and its button goes right away
+    for act in ('#simX', '#simG'):
+        pg = page(b, AND); hits = []; pg.context.route('**/simplificada.html', lambda r: (hits.append(1), r.fulfill(body='x', content_type='text/html'))); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900)
+        pg.evaluate('x=>takeText(x)', HEAD + RIFFS); pg.wait_for_timeout(500); ok('notice shown, nothing over it', 'quase só riff' in pg.inner_text('#sheet') and not hits and not pg.is_visible('#toast')); pg.tap(act); pg.wait_for_timeout(3300 if act == '#simX' else 900)
+        ok(act + (' keeps the riff sheet, no trip' if act == '#simX' else ' goes at once'), (not hits and pg.is_visible('#vPlay') and not pg.is_visible('#sheet')) if act == '#simX' else len(hits) == 1)
+    b.close()
     # tuner with a fake microphone
     d = tempfile.mkdtemp()
     for f, note, want, uk in ((82.41, 'E', 'Afinada', 0), (107.5, 'A', 'Aperte', 0), (335.0, 'E', 'Afrouxe', 0), (73.42, 'D', 'Afinada', 'drop'), (440.0, 'A', 'Afinada', 'uke')):
