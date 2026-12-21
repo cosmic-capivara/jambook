@@ -60,8 +60,9 @@ with sync_playwright() as p:
     pg.route('**/api/feedback', lambda r: (sent.append(r.request.post_data_json), r.fulfill(json={'ok': True}))); pg.evaluate('feedback()')
     ok('feedback: no song picker for ideas', not pg.is_visible('#fbS')); pg.tap('[data-k=bug]'); pg.select_option('#fbS', index=1); pg.fill('#fbM', 'veio lixo'); pg.tap('#fbGo'); pg.wait_for_timeout(400)
     ok('feedback: song text goes along', bool(sent) and sent[0]['k'] == 'cifra' and sent[0]['song']['t'] == 'Lua de Barro' and 'Poeira' in sent[0]['song']['x'])
-    # cleaning: riff-heavy sheets
-    pg = page(b)
+    # cleaning: riff-heavy sheets (Android UA: Chromium hangs on the iPhone's x-safari-https address)
+    pg = page(b, AND)
+    pg.route(re.compile('cifraclub|duckduckgo'), lambda r: r.fulfill(status=204))  # the trip to the simplified version is tested below
     X = 'Tom: D\nAfinação: D A D G B E\n\n[Intro] D5  F5  G5\n\n[Riff 1]\n\nD|--0-0-0--3-3-3--|\nA|--0-0-0--3-3-3--|\n   PM - - - - |   PM - - |\n\n[Primeira Parte]\n\nD5              F5\nPoeira subindo na estrada de barro\nG5              D5\nRádio no talo e chapéu na cabeça\n\nRiff 2 (2x)\n\nG:——7——7——5——|\nD:——5——5——3——|\n\n[Refrão] (2x)\n\nN.C.\nVem com a gente\nD5    F5    G5\nVem correndo pra cá\n\nSolo 2 (a outra guitarra repete o tema)\n\nObs: afine a sexta corda em D\n\nVerso 2 (2x):\nD5        F5\nBarro no sapato\nG5        D5\nSol no varal'
     pg.evaluate("x=>takeText('CNP|Estrada de Barro|Banda Exemplo\\n'+x)", X); pg.wait_for_timeout(500); t = pg.inner_text('#song')
     ok('cleaning: no palm-mute rulers, tabs, N.C., notes, empty riffs', not re.search(r'PM|N\.C|Obs|Riff|Solo|——|\|', t))
@@ -80,6 +81,32 @@ with sync_playwright() as p:
     ok('photo: name to confirm = ' + pg.input_value('#nmT'), 'Lua' in pg.input_value('#nmT')); pg.tap('#nmf button'); pg.wait_for_timeout(500); t = pg.inner_text('#song')
     ok('photo: chords and lyrics read: ' + t.replace('\n', ' / '), 'D/F#' in t and 'janela' in t and 'Em' in t)
     b.close()
+    # riff song -> the simplified version opens by itself; a better sheet replaces it, anything else keeps it
+    b = p.chromium.launch(**kw); GOOD = 'Barro Velho\nBanda Exemplo\n\nTom: G\nCapotraste: 3ª casa\n\n\u200b[Primeira Parte]\n\n\u200bG          D\n\u200bPoeira subindo na estrada\n\u200bEm         C\n\u200bRádio no talo e chapéu\n\u200bG          D\n\u200bCaminhão velho na serra\n\u200bEm         C\n\u200bVem comigo agora\n'
+    HEAD = 'Barro Velho\nBanda Exemplo\n\n'; ORG = BASE.rstrip('/')
+    for ua, tag in ((IOS, 'ios'), (AND, 'and')):
+        pg = page(b, ua); u = pg.evaluate("[simpleUrl({t:'Cedo Ou Tarde',a:'NX Zero'}),simpleUrl({t:'Só Mais Uma',a:'Trio Canção'}),simpleUrl({t:'Quero Ver o Mar',a:'Banda'}),simpleUrl({t:'Mar (Ao Vivo)',a:'Banda'}),simpleUrl({t:'Mar',a:''})]")
+        pre = 'x-safari-https:' if tag == 'ios' else 'https:'
+        ok(tag + ' simplified address', u[0] == pre + '//www.cifraclub.com.br/nx-zero/cedo-ou-tarde/simplificada.html' and u[1].endswith('/trio-cancao/so-mais-uma/simplificada.html') and all(x.startswith(pre + '//duckduckgo.com/?q=%5C') and 'simplificada' in x for x in u[2:]))
+    def trip(second, perm):
+        pg = page(b, AND); hits = []
+        pg.context.route('**/simplificada.html', lambda r: (hits.append(r.request.url), r.fulfill(body='<h1>site</h1>', content_type='text/html')))
+        if perm: pg.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=ORG)
+        pg.evaluate("x=>{localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))}", None)
+        if perm: pg.evaluate('t=>navigator.clipboard.writeText(t)', HEAD + RIFFS); pg.reload()
+        else: pg.reload(); pg.wait_for_timeout(900); pg.tap('#sheet [data-a=paste]') if pg.is_visible('#sheet [data-a=paste]') else None; pg.wait_for_timeout(300); pg.evaluate('x=>takeText(x)', HEAD + RIFFS)
+        pg.wait_for_url('**/simplificada.html', timeout=8000); n = len(hits)
+        if perm and second: pg2 = pg.context.new_page(); pg2.goto(BASE + 'manifest.webmanifest'); pg2.evaluate('t=>navigator.clipboard.writeText(t)', second); pg2.close()
+        pg.goto(BASE); pg.wait_for_timeout(1500); return pg, hits, n
+    pg, hits, n = trip(GOOD, True); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")
+    ok('riff song opens the simplified one once', n == 1 and hits[0].endswith('/banda-exemplo/barro-velho/simplificada.html'))
+    ok('better sheet takes its place, no question asked', len(so) == 1 and 'Caminhão' in so[0]['x'] and 'Riff' not in so[0]['x'] and pg.is_visible('#vPlay') and not pg.is_visible('#sheet') and 'Capo 3' in pg.inner_text('#pA'))
+    pg, hits, n = trip('', True); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")
+    ok('no simplified version: riff sheet stays and opens, no second trip', len(so) == 1 and 'Riff 1' in so[0]['x'] and pg.is_visible('#vPlay') and not pg.is_visible('#sheet') and len(hits) == 1)
+    pg, hits, n = trip('', False); ok('without clipboard permission: one button + open mine', pg.is_visible('#spO')); pg.tap('#spO'); pg.wait_for_timeout(300)
+    ok('open mine -> riff sheet', pg.is_visible('#vPlay') and 'E5' in pg.inner_text('#song') and pg.evaluate("localStorage.getItem('jb.simp')") is None)
+    pg = page(b, AND); pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'barro velho']))"); pg.reload(); pg.wait_for_timeout(900); pg.evaluate('x=>takeText(x)', GOOD); pg.wait_for_timeout(600)
+    ok('normal sheet: no trip', pg.url.startswith(BASE) and pg.is_visible('#vPlay')); b.close()
     # tuner with a fake microphone
     d = tempfile.mkdtemp()
     for f, note, want, uk in ((82.41, 'E', 'Afinada', 0), (107.5, 'A', 'Aperte', 0), (335.0, 'E', 'Afrouxe', 0), (73.42, 'D', 'Afinada', 'drop'), (440.0, 'A', 'Afinada', 'uke')):
