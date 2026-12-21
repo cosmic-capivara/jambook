@@ -27,7 +27,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 - **i18n**: `T('pt string')` looks up `DICT[lang]`, falls back to English, then Portuguese. Every new UI string needs at least `en` and `es` entries (insert into the `"en": {` and `"es": {` objects). Static HTML text is translated by `i18nDom`.
 - **Platform**: `IOS`, `AND` and `STD` (installed app). They only change step 3 of the add sheet (iPhone: "Volte aqui e toque em Colar"; others: "A música entra sozinha") and how the search opens.
 - **Adding a song** (the core flow):
-  - **There is exactly one way to add a song (owner's rule).** `addSheet(q)` = one search field + one sentence ("No site, segure o dedo na letra → COPIAR TODA A CIFRA → volte aqui") + two small links (Colar cifra, Escrever à mão). No other paths, tutorials, pills or share instructions. Do not add new ones.
+  - **Three ways to add a song (owner's rule since v78):** copy from a site (main one), PDF/photo from the phone, photo taken on the spot. `addSheet(q)` = one search field + one sentence + four equal options (Colar cifra, Tirar foto, PDF ou foto, Escrever à mão). The three ways are explained only in Ajuda → "Como adicionar cifras" (`addHelp()`); no other tutorials, pills or share instructions.
   - `addSheet()`: step 1 search box → `goSearch()` → `SEARCH(q)`. pt: DuckDuckGo "\" lucky search on the chord site, so it lands on the song page. Samsung Internet: Google `btnI`. Other languages: the English chord site.
   - Non-pt sentence: select all → Copy → come back. The library search box (`#q`) shows a "🔎 Buscar cifra de “q”" row (`li.web`) when typing; it opens `addSheet(q)` prefilled. With no songs it shows "Buscar uma música".
   - Leaving the app with the add sheet (`#sq`) open counts as a pending add (the typed text becomes `lastQ`).
@@ -61,7 +61,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Inside a setlist there is a prev/next strip and a big "Próxima música" at the end.
 - **Other sheets**:
   - `onboarding()`: the 4-card first-run tour; replay with Ajustes → "Ver apresentação" or `/?tour`.
-  - `instSheet()`: install guide per platform; iPhone uses the screenshot `player()`.
+  - `instSheet()`: install guide per platform, step by step with `steps()`; Android shows "Instalar agora" when the browser offers it.
   - `outSheet()`: "open in browser" for Instagram/Facebook in-app browsers.
   - `feedback()`: feedback form → `/api/feedback`.
   - Nudges at 5 songs (feedback) and 12 songs (support).
@@ -77,8 +77,8 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 ## Product rules from the owner
 
 - **Never show chord-site names in the UI** (search, instructions, tutorials).
-- **Minimal text**: numbered steps, one short sentence each. **One add path only**: Search in Jambook → "Copiar toda a cifra" → back. No alternatives, setup tutorials or extra workflows.
-- Tutorials use **real iPhone screenshots**: crop the status bar, blur anything personal (contacts, other apps, browsing history), and blur the background when it distracts from the tap target. Red pulsing ring marks the tap.
+- **Minimal text**: numbered steps, one short sentence each. The three ways to add a song live in one tutorial (Ajuda); the add sheet itself stays minimal.
+- The iPhone install tutorial uses **real iPhone screenshots** (the add-a-song and Android ones use small HTML drawings of the app's screens, which follow language and theme): crop the status bar, blur anything personal (contacts, other apps, browsing history), and blur the background when it distracts from the tap target. Red pulsing ring marks the tap.
 - Never delete the user's saved songs. Pix uses only the random key (never a personal email).
 - Releases should be tested on iPhone and Android before announcing.
 
@@ -92,6 +92,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_junk.py`: junk lines removed, lyrics kept.
 - `test_crop.py`: page-dump crop (ads in the middle, lyric-only verses, long clean songs).
 - `test_direct.py`: silent ways in (`#add=` incl. same-tab hash change, CNP header, shared page dump), one add path per platform, tab sync.
+- `test_tools.py`: tabs, help, tutorials, tuner with a fake microphone, metronome, iPhone haptic labels, photo import, riff-heavy sheets.
 - `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, code paste refused, copied-chords offer, paste pill on return, iOS Safari vs installed app.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
@@ -101,7 +102,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 ## Release checklist
 
 1. `tests/run_tests.sh` passes.
-2. Bump `jambook-vNN` in `sw.js` (and `TIMG`'s `?v=` if screenshots changed).
+2. Bump `jambook-vNN` in `sw.js` and `VERS` in `index.html` (shown at the bottom of Ajuda) (and `TIMG`'s `?v=` if screenshots changed).
 3. Commit and push to `main`. Cloudflare deploys in ~1 minute; users get it on the next app open.
 4. If the release adds a Pages Function binding or env var, set it in the Cloudflare dashboard (Workers & Pages → jambook → Settings) and redeploy.
 
@@ -122,3 +123,14 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - (v68) "Feito por Cosmic Capivara" (folha Apoie) é link para https://cosmic-capivara.pages.dev/ (nova aba).
 - (v67) Ao arrastar, o vizinho troca de lugar quando o item levantado cobre metade dele (como no iOS).
 - (v66) Setlist: as setas ▲▼ e "Subir/Descer na setlist" do menu foram removidas; a única forma de reordenar é segurar e arrastar. Uma dica (`li.hint`) no fim da lista explica o gesto. Strings novas traduzidas nas 8 línguas do DICT (en, es, fr, it, de, ja, ko, zh).
+
+## Abas, ajuda, afinador, metrônomo (v78)
+- **Abas** embaixo (`#tabs`: Músicas, Afinador, Metrônomo, Ajuda) nas telas `TABV`; somem na música e na edição (`body.tabbed`). `goTab(v)`. Na música, `#pTn`/`#pMt` abrem as mesmas ferramentas numa folha (`toolSheet`).
+- **Ajuda** (`#vHelp`): tutoriais, feedback, apoio, Cosmic Capivara, versão.
+- **Tutoriais** `steps([[html, legenda], …])` → `[html, start]`: uma frase por passo, 8 s cada (`STEP_MS`), para no último; usar ‹ › ou deslizar desliga o avanço automático; segurar pausa.
+- **Metrônomo** (`M`): agenda no relógio do WebAudio; continua com a folha fechada; para ao sair do app ou abrir outra música. BPM por música em `s.bpm` (senão o BPM escrito na cifra); fora de música em `S.mt`.
+- **Afinador** (`U`, `TUN`, `pitch()` = YIN): só escuta, nada é gravado nem enviado; o microfone é solto quando a tela some. `songTuning(s)` mostra afinação fora do padrão ao lado do capo e escolhe Drop D / ½ tom no afinador.
+- **Vibração no iPhone**: desde o iOS 26.5 o `.click()` por código no switch não vibra mais; só o toque real. Por isso cada botão ganha um `<label class="hzl">` transparente ligado ao switch escondido `#hzI` (só iOS; MutationObserver). Não usar em `type=submit`. Código que lê `button.lastChild` deve contar com esse label.
+- **Foto tirada na hora** (`#camIn`, `capture`): `bwCanvas()` endireita (`skew`), usa limiar local e apaga a mesa em volta; print escuro é invertido. Uma imagem só → `askName()` confirma o nome.
+- **Limpeza**: `secLine()` ("[Refrão] (2x)", "Riff 2 (2x)", "Solo 2 (…)" viram seção; seção vazia some), réguas de P.M., N.C., "Obs:", tablatura com travessão (—).
+- Restaurar backup mantém `k`, `cp`, `sm`, `bpm`.

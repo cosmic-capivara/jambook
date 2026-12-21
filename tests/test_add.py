@@ -20,7 +20,8 @@ with sync_playwright() as p:
         c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
         pg = c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto(BASE); pg.wait_for_timeout(400)
+        # start with an empty clipboard: a sheet left by an earlier run would be offered on top of the page
+        pg.goto(BASE); pg.evaluate("navigator.clipboard.writeText('')"); pg.wait_for_timeout(1300)
         # one way to add: search -> copy all -> back. No other paths, no setup tutorials.
         # one mechanic: one search field + one sentence + paste/manual links. Nothing else.
         pg.click('#bNew'); pg.wait_for_timeout(300)
@@ -72,6 +73,7 @@ with sync_playwright() as p:
         pg.evaluate('closeSheet()'); openPaste(pg); pg.wait_for_timeout(200)
         pg.evaluate('t=>navigator.clipboard.writeText(t)', CC)
         pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(300)
+        if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(300)  # same song saved above: keep both
         ok(tag + ' CC format -> plays directly', pg.is_visible('#vPlay') and 'Noite de Viola' in pg.inner_text('#pT'))
         txt = pg.inner_text('#song')
         ok(tag + ' CC render has intro', 'Intro' in txt and 'C7M Am7 Bm7 Em' in txt and 'Sol na jane' in txt)
