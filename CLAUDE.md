@@ -104,6 +104,11 @@ All song text in the tests is invented. Keep it that way: no real lyrics in this
 
 Also run `node --check` on the extracted `<script>` after editing `index.html`. For UI changes, take Playwright screenshots at 320 px and 390 px wide (iPhone UA and Android UA) and look at them.
 
+## Publishing (Cloudflare)
+- Publish only by pushing to GitHub: `main` is production, any other branch gets a preview.
+- Do not use the Cloudflare connector (`mcp__Cloudflare__*`) or Wrangler to publish. The connector is fine for read-only checks, such as deploy status.
+- Deleting anything on Cloudflare, or changing DNS, always needs the owner's explicit confirmation first.
+
 ## Release checklist
 
 1. `tests/run_tests.sh` passes.
