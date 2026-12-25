@@ -131,7 +131,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 
 ## Abas, ajuda, afinador, metrônomo (v78)
 - **Abas** embaixo (`#tabs`: Músicas, Afinador, Metrônomo, Ajustes) nas telas `TABV`; somem na música e na edição (`body.tabbed`). `goTab(v)`. Na música, `#pTn`/`#pMt` abrem as mesmas ferramentas numa folha (`toolSheet`).
-- **Ajustes** (`#vHelp`): uma aba só para ajuda, backup, aparência, idioma, feedback e apoio (v83; antes eram Ajuda + engrenagem no topo, e confundia). Tema e idioma são `<select>` nativos (`#thS`, `#lgS`). Sem número de versão (regra do dono).
+- **Ajustes** (`#vHelp`): uma aba só para ajuda, backup, aparência, idioma, feedback e apoio (v83; antes eram Ajuda + engrenagem no topo, e confundia). Tema e idioma abrem `pickSheet()` (folha do app; o menu nativo do iPhone saía torto) e `setLang()` troca o idioma na hora, sem recarregar nem sair da aba. Por isso `LG` e `BRS` são `let`: nada pode guardar texto traduzido numa constante ao abrir. Sem número de versão (regra do dono).
 - **Tutoriais** `steps([[html, legenda], …])` → `[html, start]`: uma frase por passo, 8 s cada (`STEP_MS`), para no último; usar ‹ › ou deslizar desliga o avanço automático; segurar pausa.
 - **Metrônomo** (`M`): agenda no relógio do WebAudio; continua com a folha fechada; para ao sair do app ou abrir outra música. BPM por música em `s.bpm` (senão o BPM escrito na cifra); fora de música em `S.mt`.
 - **Afinador** (`U`, `TUN`, `pitch()`): só escuta, nada é gravado nem enviado; o microfone é solto quando a tela some. Refeito na v82 (ver abaixo). `songTuning(s)` mostra afinação fora do padrão ao lado do capo e escolhe Drop D / ½ tom no afinador.

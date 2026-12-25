@@ -50,7 +50,9 @@ with sync_playwright() as p:
     pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(400); t = pg.inner_text('#vHelp')
     ok('one tab for Ajuda + Ajustes, no gear in the header', all(x in t for x in ('Ajustes', 'Como adicionar cifras', 'Salvar backup', 'Restaurar backup', 'Aparência', 'Idioma', 'Sugestões e feedback')) and not pg.query_selector('#bSet') and pg.inner_text('#tabs [data-v=vHelp]').strip() == 'Ajustes')
     ok('no version, no "cifra errada" note, no counters, no code', 'v8' not in t and 'saiu errada' not in t and 'Músicas:' not in t and '{' not in t and 'Rolagem' not in t)
-    pg.select_option('#thS', 'dark'); a = pg.evaluate("document.documentElement.dataset.theme"); pg.select_option('#thS', 'auto'); ok('theme picker', a == 'dark' and not pg.evaluate("document.documentElement.dataset.theme"))
+    pg.tap('[data-h=lang]'); pg.wait_for_timeout(500); d = pg.evaluate("[...document.querySelectorAll('#sheet [data-o]')].map(b=>{const r=document.createRange();r.selectNodeContents(b.firstChild);const a=r.getBoundingClientRect(),c=b.getBoundingClientRect();return Math.abs(a.top+a.bottom-c.top-c.bottom)/2})"); ok(f'language rows: text in the middle {max(d):.1f}', len(d) == 9 and max(d) <= 2); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200)
+    pick = lambda h, o: (pg.tap(f'[data-h={h}]'), pg.wait_for_timeout(500), pg.tap(f'#sheet [data-o={o}]'), pg.wait_for_timeout(300))
+    pick('theme', 'dark'); a = pg.evaluate("[document.documentElement.dataset.theme,document.getElementById('thV').textContent]"); pick('theme', 'auto'); ok('theme sheet', a == ['dark', 'Escuro'] and not pg.evaluate("document.documentElement.dataset.theme") and not pg.is_visible('#sheet'))
     H = lambda: pg.evaluate("[document.documentElement.scrollHeight,scrollY,document.getElementById('bkDl').getBoundingClientRect().top]"); T = lambda: pg.inner_text('#toast') if pg.is_visible('#toast') else ''
     pg.evaluate("scrollTo(0,9999)"); pg.wait_for_timeout(200); h0 = H()
     pg.evaluate("navigator.canShare=undefined")
@@ -67,7 +69,14 @@ with sync_playwright() as p:
     r = pg.evaluate("(()=>{const E=document.getElementById('toast').getBoundingClientRect();return E.left>=0&&E.right<=innerWidth})()"); ok('message fits the screen', r)
     full = {'id': 'z9', 't': 'Tudo', 'a': 'Eu', 'x': 'C\noi', 'tr': 2, 'sp': 3, 'op': 5, 'fs': 22, 'hc': 1, 'bt': 3, 'nc': True, 'k': 'Am', 'cp': 2, 'bpm': 88}
     up(json.dumps({'v': 83, 'songs': [full], 'lists': []}).encode()); ok('every adjustment of a song comes back from the backup', pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.find(s=>s.id==='z9')") == full)
-    pg.select_option('#lgS', 'en'); pg.wait_for_timeout(900); t = pg.evaluate("document.getElementById('vHelp').textContent"); ok('language picker translates the tab', 'Restore backup' in t and 'Nothing is deleted' in t and 'Appearance' in t and pg.input_value('#lgS') == 'en')
+    pg.evaluate("window.__same=1;scrollTo(0,9999)"); y0 = pg.evaluate('scrollY'); V = lambda: pg.evaluate("document.getElementById('vHelp').textContent"); al = lambda: pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>!e.closest('#list,#song,#sheet,script,style')).flatMap(e=>[...e.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim()).map(n=>n.nodeValue.trim()).concat(['placeholder','aria-label'].map(a=>e.getAttribute(a)).filter(Boolean)))")
+    pt0 = al(); pick('lang', 'en'); t = V(); ok('language changes on the spot, same tab, no reload', 'Restore backup' in t and 'Nothing is deleted' in t and 'Appearance' in t and pg.inner_text('#lgV') == 'English' and pg.evaluate('window.__same') == 1 and pg.is_visible('#vHelp') and abs(pg.evaluate('scrollY') - y0) < 60)
+    ok('header, tabs and library too', pg.inner_text('#bNew') == '+ New' and 'Tuner' in pg.inner_text('#tabs') and pg.evaluate("document.getElementById('q').placeholder") == 'Search' and 'Install the app' in pg.evaluate("document.querySelector('.instapp').textContent") and pg.evaluate("document.documentElement.lang") == 'en')
+    for l in ('ja', 'de', 'es', 'zh'): pick('lang', l)
+    ok('through other languages', '备份' in V()); pg.tap('#tabs [data-v=vMetro]'); pg.wait_for_timeout(300); zh = pg.inner_text('#metroBox'); pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(300); pick('lang', 'pt'); pt1 = al()
+    pg.tap('#tabs [data-v=vMetro]'); pg.wait_for_timeout(300); ok('tools follow the language', 'Iniciar' in pg.inner_text('#metroBox') and 'Iniciar' not in zh); pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(300)
+    ok(f'back to Portuguese: every text as before {[x for x in pt1 if x not in pt0][:8]}', not [x for x in pt0 if x not in pt1])
+    pick('lang', 'en'); pg.reload(); pg.wait_for_timeout(600); ok('language is remembered', pg.inner_text('#bNew') == '+ New')
     ok('library/help: no errors', not pg.errs)
     # scroll speed
     S = songs(4); S[0]['sp'] = 2; S[1]['sp'] = 2; S[1]['sm'] = 1.5; S[2]['sp'] = 9; S[3]['x'] = 'BPM: 200\n' + SONG

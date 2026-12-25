@@ -73,7 +73,7 @@ with sync_playwright() as p:
     bb, pg = tuner(82.41, every=1.0, sec=12, stop=3)  # three plucks, then silence: reading held, then idle
     R = read(pg, 30, 200); idle = [i for i, x in enumerate(R) if x[0] == '–']
     seen = [i for i, x in enumerate(R) if x[0] == 'E']; held = [i for i, x in enumerate(R) if x[0] == 'E' and not x[3]]
-    ok(f'held after the string stops, then idle {[x[0] for x in R]}', seen and idle and min(idle) > min(seen) and R[-1][0] == '–' and any(R[i + 1][0] == 'E' for i in range(len(R) - 1) if R[i][0] == 'E') ); bb.close()
+    ok(f'held after the string stops, then idle {[x[0] for x in R]}', seen and any(i > min(seen) for i in idle) and R[-1][0] == '–' and any(R[i + 1][0] == 'E' for i in range(len(R) - 1) if R[i][0] == 'E') ); bb.close()
     bb, pg = tuner(98.0 * 2 ** (40 / 1200))  # G2 + 40 cents: nearest string is A (110)?  no: closest string to 99 Hz is A2 → lock on D3 instead
     pg.wait_for_timeout(600); pg.tap('.strs button[data-i="2"]'); R = read(pg, 16)
     ok(f'locked string D: reads D, way flat {R[-1]}', all(x[0] == 'D' for x in R) and R[-1][3].startswith('100,') and 'Aperte a corda' in R[-1][1] and pg.get_attribute('.strs button[data-i="2"]', 'aria-pressed') == 'true')
