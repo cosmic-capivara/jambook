@@ -28,14 +28,17 @@ with sync_playwright() as p:
     for ua, u in ((IOS, 'iPhone'), (AND, 'Android')):
         pg = page(b, ua, state={'songs': songs(3), 'lists': []})
         t = pg.inner_text('#cover') if pg.query_selector('#cover') else ''
-        ok(u + ': cover on open, with the footer', all(x in t for x in ('Jambook', 'Começar', 'Dúvidas', 'Feedback', 'Apoie o desenvolvedor')))
+        ok(u + ': cover on open, with the footer', all(x in t for x in ('Jambook', 'Começar', 'Dúvidas', 'Feedback', 'Apoiar')) and pg.evaluate("[...document.querySelectorAll('.cvf button')].every(b=>b.offsetHeight>=64&&b.offsetWidth>=90)"))
         ok(u + ': cover covers everything', pg.evaluate("[[10,10],[195,60],[380,770],[60,750]].every(([x,y])=>document.elementFromPoint(x,y).closest('#cover'))"))
         pg.tap('[data-c=fb]'); pg.wait_for_timeout(500); ok(u + ': feedback opens over the cover', pg.is_visible('#fbM') and pg.evaluate("!!document.elementFromPoint(195,600).closest('#sheet')"))
         pg.tap('#sheet .cancel'); pg.wait_for_timeout(300); ok(u + ': back on the cover', pg.is_visible('#cvGo'))
         pg.tap('[data-c=sup]'); pg.wait_for_timeout(400); ok(u + ': support opens', pg.is_visible('.kofi')); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200)
         pg.tap('#cvGo'); pg.wait_for_timeout(500); ok(u + ': Começar opens the library', not pg.query_selector('#cover') and pg.is_visible('#list li.it'))
         pg.reload(); pg.wait_for_timeout(400); ok(u + ': no cover on a reload', not pg.query_selector('#cover')); ok(u + ': no errors', not pg.errs)
-    pg = page(b); pg.tap('[data-c=help]'); pg.wait_for_timeout(500); ok('Dúvidas goes to Ajuda', pg.is_visible('#vHelp') and not pg.query_selector('#cover'))
+    pg = page(b); pg.tap('[data-c=help]'); pg.wait_for_timeout(400); ok('Dúvidas opens over the cover', pg.locator('[data-dv]').count() == 3 and pg.is_visible('#cvGo'))
+    pg.tap('[data-dv=tour]'); pg.wait_for_timeout(300); pg.tap('.onbskip'); pg.wait_for_timeout(200); ok('tour from Dúvidas returns to the cover', not pg.query_selector('#onb') and pg.is_visible('#cvGo') and not pg.is_visible('#sheet'))
+    pg.tap('[data-c=help]'); pg.wait_for_timeout(300); pg.tap('[data-dv=add]'); pg.wait_for_timeout(400); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200); ok('tutorial closes back to the cover', pg.is_visible('#cvGo'))
+    pg.tap('[data-c=help]'); pg.wait_for_timeout(300); pg.tap('[data-dv=add]'); pg.wait_for_timeout(400); pg.tap('#ahGo'); pg.wait_for_timeout(500); ok('"Adicionar uma música" leaves the cover', not pg.query_selector('#cover') and pg.is_visible('#sq')); ok('cover help: no errors', not pg.errs)
     pg = page(b, init="localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'asa']))"); ok('no cover when coming back from the search', not pg.query_selector('#cover'))
     pg = page(b, url='#add=' + 'G%20%20C%0ALinha%20um%0AD%20%20G%0ALinha%20dois%0A' * 6); ok('no cover with a shared song', not pg.query_selector('#cover'))
     pg = page(b, seen=False); ok('first time: cover first, tour not yet', pg.is_visible('#cvGo') and not pg.query_selector('#onb'))
@@ -46,12 +49,18 @@ with sync_playwright() as p:
     t = pg.inner_text('#vLib'); ok('list ends clean', not any(x in t for x in ('Segure uma', 'Backup', 'Sugestões', 'Apoie')))
     pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(400); t = pg.inner_text('#vHelp')
     ok('help: no version, no "cifra errada" note, has backup', 'v8' not in t and 'saiu errada' not in t and 'Backup das músicas' in t and not pg.is_visible('#bkDl'))
-    pg.tap('#bkD summary'); pg.wait_for_timeout(300); ok('backup opens', pg.is_visible('#bkDl') and len(json.loads(pg.input_value('#bk'))['songs']) == 14)
+    pg.tap('#bkD summary'); pg.wait_for_timeout(300); t = pg.inner_text('#bkD'); ok('backup: two clear buttons, no code on screen', 'Músicas: 14 · Setlists: 1' in t and 'Salvar backup' in t and 'Restaurar backup' in t and '{' not in t and not pg.query_selector('#bkD textarea'))
+    pg.evaluate("navigator.canShare=undefined")
     with pg.expect_download() as d: pg.tap('#bkDl')
-    bk = open(d.value.path(), encoding='utf-8').read(); ok('backup downloads', len(json.loads(bk)['songs']) == 14)
+    bk = open(d.value.path(), encoding='utf-8').read(); ok('backup downloads', len(json.loads(bk)['songs']) == 14 and 'Backup salvo' in pg.inner_text('#bkMsg'))
+    pg.evaluate("window.__f=null;navigator.canShare=()=>true;navigator.share=async o=>{window.__f=[o.files[0].name,await o.files[0].text()]};0"); pg.tap('#bkDl'); pg.wait_for_timeout(300); f = pg.evaluate('__f')
+    ok('iPhone: share sheet gets the file', f and f[0].startswith('jambook-backup-') and f[1] == bk)
+    pg.evaluate("navigator.share=()=>Promise.reject(new DOMException('x','AbortError'));0"); pg.tap('#bkDl'); pg.wait_for_timeout(300); ok('share cancelled: says nothing', pg.inner_text('#bkMsg') == '')
+    up = lambda b_: (pg.set_input_files('#bkFile', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': b_}), pg.wait_for_timeout(400), pg.inner_text('#bkMsg'))[2]
+    ok('same backup again: clear message', 'já tem tudo' in up(bk.encode())); ok('wrong file: clear message', 'não é um backup' in up(b'hello'))
     pg.evaluate("localStorage['cifras.v1']=JSON.stringify({songs:[],lists:[],v83:1})"); pg.reload(); pg.wait_for_timeout(400); pg.tap('#tabs [data-v=vHelp]'); pg.tap('#bkD summary')
-    pg.set_input_files('#bkFile', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': bk.encode()}); pg.wait_for_timeout(400)
-    ok('backup restores', '14' in pg.inner_text('#bkMsg') and pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.length") == 14)
+    pg.tap('#bkDl'); pg.wait_for_timeout(200); ok('nothing to save yet', 'ainda não tem' in pg.inner_text('#bkMsg'))
+    t = up(bk.encode()); ok(f'backup restores ({t})', '14 músicas · 1 setlist' in t and pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.length") == 14 and 'Músicas: 14' in pg.inner_text('#bkN'))
     ok('no auto speed in Ajustes', (pg.tap('#bSet'), pg.wait_for_timeout(300), 'Rolagem' not in pg.inner_text('#sheet') and 'automática' not in pg.inner_text('#sheet'))[2]); ok('library/help: no errors', not pg.errs)
     # scroll speed
     S = songs(4); S[0]['sp'] = 2; S[1]['sp'] = 2; S[1]['sm'] = 1.5; S[2]['sp'] = 9; S[3]['x'] = 'BPM: 200\n' + SONG
@@ -61,6 +70,14 @@ with sync_playwright() as p:
     pg.tap('#list button[data-id=s0]'); pg.wait_for_timeout(300); pg.tap('#sUp'); pg.tap('#fUp'); pg.tap('#play'); pg.wait_for_timeout(900)
     ok('+ is remembered and font does not change it', pg.inner_text('#spdV') == '6' and pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs[0].sp") == 6 and pg.evaluate('scrollY') > 5)
     pg.reload(); pg.wait_for_timeout(400); pg.tap('#list button[data-id=s0]'); pg.wait_for_timeout(300); ok('speed kept after reopening', pg.inner_text('#spdV') == '6'); ok('speed: no errors', not pg.errs)
+    # everything adjusted in a song stays with that song
+    pg = page(b, AND, NOCOV, state={'songs': songs(2), 'lists': []}); G = lambda: pg.evaluate("[document.getElementById('song').style.fontSize,document.getElementById('song').classList.contains('nochords'),document.getElementById('spdV').textContent,document.getElementById('key').textContent]")
+    op = lambda i: (pg.tap(f'#list button[data-id=s{i}]'), pg.wait_for_timeout(300)); out = lambda: (pg.evaluate("document.getElementById('bLib').click()"), pg.wait_for_timeout(300))
+    op(0); [pg.tap('#fUp') for _ in range(3)]; [pg.tap('#sDn') for _ in range(3)]; pg.tap('#tUp'); pg.tap('#chT'); pg.tap('#pMt'); pg.wait_for_timeout(300); pg.tap('#sheet [data-bt="3"]'); pg.tap('#sheet [data-d="1"]'); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200); a = G(); out()
+    op(1); z = G(); [pg.tap('#fDn') for _ in range(5)]; b1 = G(); pg.tap('#pMt'); pg.wait_for_timeout(300); m1 = pg.get_attribute('#sheet [data-bt="4"]', 'aria-pressed'); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200); out(); pg.reload(); pg.wait_for_timeout(400)
+    op(0); a2 = G(); pg.tap('#pMt'); pg.wait_for_timeout(300); m0 = (pg.get_attribute('#sheet [data-bt="3"]', 'aria-pressed'), pg.inner_text('#sheet .mv')); pg.tap('#sheet .cancel'); pg.wait_for_timeout(200); out(); op(1); b2 = G()
+    ok(f'speed, size, key, chords stay with each song {a} {b1}', a == a2 and b1 == b2 and a[2] == '2' and a[1] and not z[1] and z[2] == '5' and a[0] != b1[0]); ok(f'BPM and time signature stay with the song {m0} {m1}', m0 == ('true', '101') and m1 == 'true'); ok('per song: no errors', not pg.errs)
+    pg = page(b, AND, NOCOV, state={'songs': songs(1), 'lists': [{'id': 'L', 'n': 'Show', 'ids': []}], 'vl': 'L'}); ok('empty setlist names the right button', 'Editar setlist”' in pg.inner_text('#list'))
     # pressed look: real touches through CDP
     for ua, u in ((IOS, 'iPhone'), (AND, 'Android')):
         pg = page(b, ua, NOCOV); pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(500); cd = pg.context.new_cdp_session(pg)
