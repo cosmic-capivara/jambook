@@ -114,6 +114,24 @@ with sync_playwright() as p:
     for w in (320, 375, 390, 430):
         pg = page(b, IOS, NOCOV); pg.set_viewport_size({'width': w, 'height': 700}); pg.tap('#tabs [data-v=vTune]'); pg.wait_for_timeout(300)
         rows = pg.evaluate("Object.values([...document.querySelectorAll('.tuner .tchips button')].reduce((a,b)=>{const y=Math.round(b.getBoundingClientRect().top);a[y]=(a[y]||0)+1;return a},{}))"); ok(f'{w}px: tuning chips {rows}, no overflow', min(rows) >= 2 and pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    # seen live: a Brazilian, Android in English. Brazilian site, straight to the song page; abroad nothing changes
+    def trip(ua, loc, tz, lib=True, langs=None):
+        c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=loc, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block'); seen = []
+        c.route(lambda u: not u.startswith(BASE), lambda r: ('fonts.g' in r.request.url or seen.append(r.request.url), r.fulfill(body='x', content_type='text/html'))[1])
+        g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
+    CCU = 'https://www.cifraclub.com.br/'
+    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
+    ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('.how1') and 'hold your finger' in g.inner_text('.how1'))
+    g.tap('#srch .sbtn'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
+    [x.close() for x in g.context.pages if x != g]; seen.clear(); g.evaluate("lastQ='Lovesong · The Cure';quickPaste()"); g.wait_for_timeout(200); g.tap('#qpR'); g.wait_for_timeout(700)
+    ok('search again goes through the search, Brazilian site', 'duckduckgo' in seen[0] and 'cifraclub' in seen[0]); ok('trip: no errors', not g.errs)
+    D = lambda q: g.evaluate('q=>directUrl(q)', q)
+    ok('addresses like the site', [D(x) for x in ("Friday I'm in Love · The Cure", "Livin' on a Prayer · Bon Jovi", 'Help! · The Beatles', 'Sorri, Sou Rei · Natiruts', "Estranged · Guns N' Roses", 'Com Que Roupa? · Noel Rosa', 'lovesong the cure')] == [CCU + x for x in ('the-cure/friday-im-in-love/', 'bon-jovi/livin-on-prayer/', 'the-beatles/help/', 'natiruts/sorri-sou-rei/', 'guns-n-roses/estranged/', 'noel-rosa-musicas/com-que-roupa/', 'the-cure/lovesong/')])
+    ok('names that cannot be guessed use the search', not any(D(x) for x in ('Recaídas · Henrique & Juliano', 'Pais e Filhos · Legião Urbana', 'lovesong', 'I Will (Live) · Banda')))
+    g, seen = trip(IOS, 'pt-BR', 'America/Sao_Paulo'); ok('iPhone keeps the search', g.evaluate("directUrl('Lovesong · The Cure')") == '' and g.evaluate("SEARCH('x')").startswith('x-safari-https://duckduckgo.com'))
+    g, seen = trip(AND, 'en-US', 'Europe/London'); ok('abroad: English site', 'ultimate-guitar' in g.evaluate("SEARCH('x')") and g.evaluate("directUrl('Lovesong · The Cure')") == '')
+    g, seen = trip(AND, 'en-US', 'Europe/London', langs=['en-US', 'pt-BR']); ok('Portuguese among the phone languages: Brazilian site', 'cifraclub' in g.evaluate("SEARCH('x')"))
+
     b.close()
     # tuner in the browser: low E rings on, A is plucked over it, then D
     f = tempfile.mkdtemp() + '/eadg.wav'; sr = 48000; A = [.15, 1, .8, .6, .45, .3, .2]; out = bytearray(); N = [(82.41, .2), (110, 3.2), (146.83, 6.2)]
