@@ -61,7 +61,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Auto-scroll, transpose (±½), A−/A+, chords on/off. Auto-scroll stops by itself when the last lyric line is above the bottom bar (`songEnd()`; the bar is `position:fixed`, so check `getClientRects()`, not `offsetParent`) or when scrolling stops moving.
   - Inside a setlist there is a prev/next strip and a big "Próxima música" at the end.
 - **Other sheets**:
-  - `onboarding()`: the 4-card first-run tour; replay with Ajustes → "Ver apresentação" or `/?tour`.
+  - `onboarding()`: the 4-card first-run tour; replay with Ajustes → "Apresentação do app" or `/?tour`.
   - `instSheet()`: install guide per platform, step by step with `steps()`; Android shows "Instalar agora" when the browser offers it.
   - `outSheet()`: "open in browser" for Instagram/Facebook in-app browsers.
   - `feedback()`: feedback form → `/api/feedback`.
@@ -78,7 +78,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 ## Product rules from the owner
 
 - **Never show chord-site names in the UI** (search, instructions, tutorials).
-- **Minimal text**: numbered steps, one short sentence each. The three ways to add a song live in one tutorial (Ajuda); the add sheet itself stays minimal.
+- **Minimal text**: numbered steps, one short sentence each. The three ways to add a song live in one tutorial (Ajustes); the add sheet itself stays minimal.
 - The iPhone install tutorial uses **real iPhone screenshots** (the add-a-song and Android ones use small HTML drawings of the app's screens, which follow language and theme): crop the status bar, blur anything personal (contacts, other apps, browsing history), and blur the background when it distracts from the tap target. Red pulsing ring marks the tap.
 - Never delete the user's saved songs. Pix uses only the random key (never a personal email).
 - Releases should be tested on iPhone and Android before announcing.
@@ -96,7 +96,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_tools.py`: tabs, help, tutorials, tuner with a fake microphone, metronome, iPhone haptic labels, photo import, riff-heavy sheets.
 - `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, code paste refused, copied-chords offer, paste pill on return, iOS Safari vs installed app.
 - `test_v82.py`: × das buscas, setlist que já entra rolando, afinador com microfone falso (estável, desafinado, corda fixada, cromático, som baixo, segura a leitura). Roda também `tuner_bench.js` (node, sem navegador: precisão do `pitch()` em cordas sintéticas).
-- `test_v83.py`: capa, fim da lista, backup na Ajuda, velocidade fixa, sons/volume do metrônomo, toque ao rolar, afinador corda após corda. Roda também `tuner_flow.js` (node: seis cordas seguidas sem abafar, tarraxa girando, fala).
+- `test_v83.py`: capa, fim da lista, backup nos Ajustes, velocidade fixa, sons/volume do metrônomo, toque ao rolar, afinador corda após corda. Roda também `tuner_flow.js` (node: seis cordas seguidas sem abafar, tarraxa girando, fala).
 - `test_sug.py`: song suggestions (ranking, tap, library box, keyboard, list unavailable) and the format of `songs.txt`.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
@@ -129,8 +129,8 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - (v66; a dica saiu na v83) Setlist: as setas ▲▼ e "Subir/Descer na setlist" do menu foram removidas; a única forma de reordenar é segurar e arrastar. Uma dica (`li.hint`) no fim da lista explica o gesto. Strings novas traduzidas nas 8 línguas do DICT (en, es, fr, it, de, ja, ko, zh).
 
 ## Abas, ajuda, afinador, metrônomo (v78)
-- **Abas** embaixo (`#tabs`: Músicas, Afinador, Metrônomo, Ajuda) nas telas `TABV`; somem na música e na edição (`body.tabbed`). `goTab(v)`. Na música, `#pTn`/`#pMt` abrem as mesmas ferramentas numa folha (`toolSheet`).
-- **Ajuda** (`#vHelp`): tutoriais, feedback, backup (`#bkD`), apoio, Cosmic Capivara. Sem número de versão (regra do dono).
+- **Abas** embaixo (`#tabs`: Músicas, Afinador, Metrônomo, Ajustes) nas telas `TABV`; somem na música e na edição (`body.tabbed`). `goTab(v)`. Na música, `#pTn`/`#pMt` abrem as mesmas ferramentas numa folha (`toolSheet`).
+- **Ajustes** (`#vHelp`): uma aba só para ajuda, backup, aparência, idioma, feedback e apoio (v83; antes eram Ajuda + engrenagem no topo, e confundia). Tema e idioma são `<select>` nativos (`#thS`, `#lgS`). Sem número de versão (regra do dono).
 - **Tutoriais** `steps([[html, legenda], …])` → `[html, start]`: uma frase por passo, 8 s cada (`STEP_MS`), para no último; usar ‹ › ou deslizar desliga o avanço automático; segurar pausa.
 - **Metrônomo** (`M`): agenda no relógio do WebAudio; continua com a folha fechada; para ao sair do app ou abrir outra música. BPM por música em `s.bpm` (senão o BPM escrito na cifra); fora de música em `S.mt`.
 - **Afinador** (`U`, `TUN`, `pitch()`): só escuta, nada é gravado nem enviado; o microfone é solto quando a tela some. Refeito na v82 (ver abaixo). `songTuning(s)` mostra afinação fora do padrão ao lado do capo e escolhe Drop D / ½ tom no afinador.
@@ -151,11 +151,11 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 
 ## v83 (pedidos do dono em vídeo, dez/2026)
 - **Capa** (`#cover`, logo depois de `<body>`): símbolo, "Começar" e rodapé com três botões (Dúvidas / Feedback / Apoiar). Aparece a cada abertura do zero; `sessionStorage['jb.cov']` evita que volte num reload. Não aparece ao voltar da busca (`jb.pend`), em compartilhamento, `#add=` ou `?tour`. O que abriria sozinho no início (apresentação, guia de instalação, cifra copiada) espera em `onCov()`. Os três abrem uma folha por cima dela e, ao fechar, voltam para ela (`doubts()` = tutoriais); só Começar e "Adicionar uma música" saem da capa. Nos testes, `jb.cov` já vem marcado.
-- **Fim da Biblioteca** limpo: sem dica de arrastar, sem backup, sem links (estão na Ajuda e na capa).
+- **Fim da Biblioteca** limpo: sem dica de arrastar, sem backup, sem links (estão nos Ajustes e na capa).
 - **Rolagem**: velocidade fixa por música (`s.sp`, padrão `SP0` = 5). `smOld()` converte o fator antigo (`s.sm`) na primeira vez que a música abre; `S.v83` marca a migração que apagou os `sp:2` que o app gravava sozinho. Backup novo leva `v:83`. O BPM escrito na cifra só serve ao metrônomo.
 - **Metrônomo**: `MSND` = Clique, Madeira, Baqueta (sintetizados em `mHit()`), volume em `mOut()`; ficam em `S.mt.snd` e `S.mt.vol`. O botão "Descobrir o BPM" tem texto fixo; só o número de cima muda.
 - **Toque**: `button:active` só com mouse. No toque, `.pressed` entra depois de ~90 ms parado e sai ao rolar. `.bar` e `.mtap` reagem na hora.
 - **Afinador**: `track()` (dentro dos marcadores `pitch-core`) decide a corda. Fluxo do dono: afina uma corda e já toca a próxima com a anterior ainda soando; a troca tem que ser imediata. A v82 zerava o contador de troca a cada leitura e só trocava depois de 1,5 s de silêncio. Agora 4 leituras seguidas que concordam em 45 centésimos bastam (~0,15 s); fala e ruído não passam; harmônicos da corda atual são dobrados de volta, a menos que haja um ataque novo.
 - **Barra de abas no iPhone instalado**: em página mais curta que a tela, ela subia a altura da barra de status; `html{min-height:calc(100% + env(safe-area-inset-top))}` (só iOS standalone). Conferir no aparelho.
 - **Ajustes ficam na música** (regra do dono): tom `tr`, velocidade `sp`, letra `fs`, acordes `hc`, BPM `bpm`, compasso `bt`. Música nunca ajustada segue `S.font` (último tamanho usado). Campo novo por música precisa entrar também em `imp()`.
-- **Backup** (Ajuda): só dois botões, Salvar e Restaurar; nada de JSON na tela. No iPhone, Salvar abre a folha de compartilhar com o arquivo (`navigator.share`), para a pessoa escolher onde guardar; nos outros, baixa. A música de exemplo não entra.
+- **Backup** (Ajustes): duas linhas, Salvar (`#bkDl`) e Restaurar (`#bkFile`), iguais às outras; sem JSON, contagem ou sanfona. O resultado sai em `toast()`: texto que aparece dentro da página empurra a tela (o dono viu "tremer"). No iPhone, Salvar abre a folha de compartilhar com o arquivo (`navigator.share`); nos outros, baixa. A música de exemplo não entra.

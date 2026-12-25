@@ -41,7 +41,7 @@ with sync_playwright() as p:
         if tag == 'ios':
             sw = lambda: pg.evaluate("document.getElementById('hzI').checked"); a = sw(); pg.tap('#tUp'); x = sw(); pg.tap('#tUp')
             ok('ios real tap flips the haptic switch', a != x and sw() == a); ok('ios one action per tap', pg.inner_text('#key') == 'A')
-            pg.tap('#bLib'); pg.wait_for_timeout(300); pg.tap('#bSet'); a = sw(); pg.tap('#sheet [data-th=dark]'); ok('ios haptic when the tap redraws the sheet', sw() != a and pg.evaluate("document.documentElement.dataset.theme") == 'dark')
+            pg.tap('#bLib'); pg.wait_for_timeout(300); pg.tap('#bNew'); pg.wait_for_timeout(300); a = sw(); pg.tap('#sheet [data-a=pdf]'); ok('ios haptic when the tap redraws the sheet', sw() != a and pg.is_visible('#sheet [data-a=add]'))
             ok('ios every button has its label', pg.evaluate("[...document.querySelectorAll('button:not([type=submit])')].every(b=>b.querySelectorAll(':scope>.hzl').length===1)"))
             pg.evaluate('closeSheet()'); pg.fill('#q', 'caf'); pg.tap('#list .more'); ok('ios ... menu opens once', pg.is_visible('#sheet [data-a=edit]'))
         else: ok('android has no labels', pg.locator('.hzl').count() == 0)

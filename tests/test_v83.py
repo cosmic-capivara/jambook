@@ -48,20 +48,27 @@ with sync_playwright() as p:
     pg = page(b, IOS, NOCOV, state={'songs': songs(14), 'lists': [{'id': 'L', 'n': 'Show', 'ids': [f's{i}' for i in range(14)]}], 'vl': 'L'})
     t = pg.inner_text('#vLib'); ok('list ends clean', not any(x in t for x in ('Segure uma', 'Backup', 'Sugestões', 'Apoie')))
     pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(400); t = pg.inner_text('#vHelp')
-    ok('help: no version, no "cifra errada" note, has backup', 'v8' not in t and 'saiu errada' not in t and 'Backup das músicas' in t and not pg.is_visible('#bkDl'))
-    pg.tap('#bkD summary'); pg.wait_for_timeout(300); t = pg.inner_text('#bkD'); ok('backup: two clear buttons, no code on screen', 'Músicas: 14 · Setlists: 1' in t and 'Salvar backup' in t and 'Restaurar backup' in t and '{' not in t and not pg.query_selector('#bkD textarea'))
+    ok('one tab for Ajuda + Ajustes, no gear in the header', all(x in t for x in ('Ajustes', 'Como adicionar cifras', 'Salvar backup', 'Restaurar backup', 'Aparência', 'Idioma', 'Sugestões e feedback')) and not pg.query_selector('#bSet') and pg.inner_text('#tabs [data-v=vHelp]').strip() == 'Ajustes')
+    ok('no version, no "cifra errada" note, no counters, no code', 'v8' not in t and 'saiu errada' not in t and 'Músicas:' not in t and '{' not in t and 'Rolagem' not in t)
+    pg.select_option('#thS', 'dark'); a = pg.evaluate("document.documentElement.dataset.theme"); pg.select_option('#thS', 'auto'); ok('theme picker', a == 'dark' and not pg.evaluate("document.documentElement.dataset.theme"))
+    H = lambda: pg.evaluate("[document.documentElement.scrollHeight,scrollY,document.getElementById('bkDl').getBoundingClientRect().top]"); T = lambda: pg.inner_text('#toast') if pg.is_visible('#toast') else ''
+    pg.evaluate("scrollTo(0,9999)"); pg.wait_for_timeout(200); h0 = H()
     pg.evaluate("navigator.canShare=undefined")
     with pg.expect_download() as d: pg.tap('#bkDl')
-    bk = open(d.value.path(), encoding='utf-8').read(); ok('backup downloads', len(json.loads(bk)['songs']) == 14 and 'Backup salvo' in pg.inner_text('#bkMsg'))
+    bk = open(d.value.path(), encoding='utf-8').read(); ok('backup downloads', len(json.loads(bk)['songs']) == 14 and 'Backup salvo' in T()); ok('the page does not move when saving', H() == h0)
     pg.evaluate("window.__f=null;navigator.canShare=()=>true;navigator.share=async o=>{window.__f=[o.files[0].name,await o.files[0].text()]};0"); pg.tap('#bkDl'); pg.wait_for_timeout(300); f = pg.evaluate('__f')
     ok('iPhone: share sheet gets the file', f and f[0].startswith('jambook-backup-') and f[1] == bk)
-    pg.evaluate("navigator.share=()=>Promise.reject(new DOMException('x','AbortError'));0"); pg.tap('#bkDl'); pg.wait_for_timeout(300); ok('share cancelled: says nothing', pg.inner_text('#bkMsg') == '')
-    up = lambda b_: (pg.set_input_files('#bkFile', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': b_}), pg.wait_for_timeout(400), pg.inner_text('#bkMsg'))[2]
+    pg.evaluate("navigator.share=()=>Promise.reject(new DOMException('x','AbortError'));0"); pg.evaluate("document.getElementById('toast').hidden=true"); pg.tap('#bkDl'); pg.wait_for_timeout(300); ok('share cancelled: says nothing', T() == '' and H() == h0)
+    up = lambda b_: (pg.set_input_files('#bkFile', {'name': 'b.json', 'mimeType': 'application/json', 'buffer': b_}), pg.wait_for_timeout(400), T())[2]
     ok('same backup again: clear message', 'já tem tudo' in up(bk.encode())); ok('wrong file: clear message', 'não é um backup' in up(b'hello'))
-    pg.evaluate("localStorage['cifras.v1']=JSON.stringify({songs:[],lists:[],v83:1})"); pg.reload(); pg.wait_for_timeout(400); pg.tap('#tabs [data-v=vHelp]'); pg.tap('#bkD summary')
-    pg.tap('#bkDl'); pg.wait_for_timeout(200); ok('nothing to save yet', 'ainda não tem' in pg.inner_text('#bkMsg'))
-    t = up(bk.encode()); ok(f'backup restores ({t})', '14 músicas · 1 setlist' in t and pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.length") == 14 and 'Músicas: 14' in pg.inner_text('#bkN'))
-    ok('no auto speed in Ajustes', (pg.tap('#bSet'), pg.wait_for_timeout(300), 'Rolagem' not in pg.inner_text('#sheet') and 'automática' not in pg.inner_text('#sheet'))[2]); ok('library/help: no errors', not pg.errs)
+    pg.evaluate("localStorage['cifras.v1']=JSON.stringify({songs:[],lists:[],v83:1})"); pg.reload(); pg.wait_for_timeout(400); pg.tap('#tabs [data-v=vHelp]')
+    pg.tap('#bkDl'); pg.wait_for_timeout(200); ok('nothing to save yet', 'ainda não tem' in T())
+    t = up(bk.encode()); ok(f'backup restores ({t})', '14 músicas · 1 setlist' in t and pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.length") == 14)
+    r = pg.evaluate("(()=>{const E=document.getElementById('toast').getBoundingClientRect();return E.left>=0&&E.right<=innerWidth})()"); ok('message fits the screen', r)
+    full = {'id': 'z9', 't': 'Tudo', 'a': 'Eu', 'x': 'C\noi', 'tr': 2, 'sp': 3, 'op': 5, 'fs': 22, 'hc': 1, 'bt': 3, 'nc': True, 'k': 'Am', 'cp': 2, 'bpm': 88}
+    up(json.dumps({'v': 83, 'songs': [full], 'lists': []}).encode()); ok('every adjustment of a song comes back from the backup', pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.find(s=>s.id==='z9')") == full)
+    pg.select_option('#lgS', 'en'); pg.wait_for_timeout(900); t = pg.evaluate("document.getElementById('vHelp').textContent"); ok('language picker translates the tab', 'Restore backup' in t and 'Nothing is deleted' in t and 'Appearance' in t and pg.input_value('#lgS') == 'en')
+    ok('library/help: no errors', not pg.errs)
     # scroll speed
     S = songs(4); S[0]['sp'] = 2; S[1]['sp'] = 2; S[1]['sm'] = 1.5; S[2]['sp'] = 9; S[3]['x'] = 'BPM: 200\n' + SONG
     pg = page(b, AND, NOCOV, state={'songs': S, 'lists': []}); sp = []
