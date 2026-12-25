@@ -113,7 +113,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     # ANDROID: clipboard permission granted -> auto import on return
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=AND, locale='pt-BR', has_touch=True)
-    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     popups = []; c.on('page', lambda np: popups.append(np.url))
@@ -162,7 +162,7 @@ with sync_playwright() as p:
 
     # iOS: no auto read -> quick paste sheet on return
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=IOS, locale='pt-BR', has_touch=True)
-    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")

@@ -13,7 +13,7 @@ res = []
 def ok(n, c): res.append(('OK ' if c else 'FAIL ') + n)
 def ctx(b, ua, standalone=False, locale='pt-BR'):
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale=locale, has_touch=True)
-    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     if standalone: c.add_init_script(STANDALONE)
     c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
     return c

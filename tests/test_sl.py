@@ -1,7 +1,7 @@
 import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-  b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None);c=b.new_context(viewport={'width':390,'height':780},locale='pt-BR');c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+  b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None);c=b.new_context(viewport={'width':390,'height':780},locale='pt-BR');c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
   pg=c.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.goto(os.environ.get('JB_BASE','http://localhost:8765/'));pg.wait_for_timeout(300)
   for t in ('Asa Branca','Garota de Ipanema','Noite de Viola'):
     pg.click('#bNew'); pg.click('#sheet button[data-a=manual]');pg.fill('#fT',t);pg.fill('#fX','G  C\nLinha um aqui\nD  G\nLinha dois aqui');pg.click('#fSave');pg.wait_for_timeout(250);pg.go_back();pg.wait_for_timeout(250)

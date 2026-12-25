@@ -96,6 +96,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_tools.py`: tabs, help, tutorials, tuner with a fake microphone, metronome, iPhone haptic labels, photo import, riff-heavy sheets.
 - `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, code paste refused, copied-chords offer, paste pill on return, iOS Safari vs installed app.
 - `test_v82.py`: × das buscas, setlist que já entra rolando, afinador com microfone falso (estável, desafinado, corda fixada, cromático, som baixo, segura a leitura). Roda também `tuner_bench.js` (node, sem navegador: precisão do `pitch()` em cordas sintéticas).
+- `test_v83.py`: capa, fim da lista, backup na Ajuda, velocidade fixa, sons/volume do metrônomo, toque ao rolar, afinador corda após corda. Roda também `tuner_flow.js` (node: seis cordas seguidas sem abafar, tarraxa girando, fala).
 - `test_sug.py`: song suggestions (ranking, tap, library box, keyboard, list unavailable) and the format of `songs.txt`.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
@@ -105,7 +106,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 ## Release checklist
 
 1. `tests/run_tests.sh` passes.
-2. Bump `jambook-vNN` in `sw.js` and `VERS` in `index.html` (shown at the bottom of Ajuda) (and `TIMG`'s `?v=` if screenshots changed).
+2. Bump `jambook-vNN` in `sw.js` and `VERS` in `index.html` (never shown in the app since v83; it goes with the feedback) (and `TIMG`'s `?v=` if screenshots changed).
 3. Commit and push to `main`. Cloudflare deploys in ~1 minute; users get it on the next app open.
 4. If the release adds a Pages Function binding or env var, set it in the Cloudflare dashboard (Workers & Pages → jambook → Settings) and redeploy.
 
@@ -121,15 +122,15 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - (v72) **OCR**: PDF sem texto (escaneado, Word com print colado) e fotos de cifra são lidos no aparelho com tesseract.js 5.1.1 (`vendor/tesseract/`, por+eng best_int, Apache-2.0), carregado só quando precisa. A página é ampliada 2x e vira preto-e-branco (acorde colorido lê mal); detecta página em 2 colunas pela faixa vazia no meio; agrupa palavras em linhas pela altura e recoloca cada uma na posição x; `CH_FIX` conserta erros comuns em linhas de acorde (c→C, Ca→Cm, 8→B, 6→G, "GBCCm"→"G B C Cm"); título "X Chords by Y" vira título/artista. Link no addSheet: "📄 Importar PDF ou foto".
 - (v72) Importar PDF: cabeçalho/rodapé repetido só é removido se estiver nas 2 primeiras/últimas linhas da página, e nunca linhas de tablatura ("E|---"). Antes as linhas de tab repetidas sumiam.
 - (v71) **Importar PDF**: link "📄 Importar PDF" no addSheet, ao lado de Colar/Escrever (caminho secundário; o principal continua sendo a busca). pdf.js 4.10.38 legacy em `vendor/pdfjs/` (Apache-2.0), carregado só ao usar. `pdfLines()` remonta as linhas pela posição x (mantém o acorde sobre a sílaba); título/artista = linhas maiores do topo, senão nome do arquivo "Artista - Título"; remove URLs, nº de página e linhas repetidas em todas as páginas. Vários arquivos de uma vez; PDF só imagem é avisado. Testado com PDFs inventados.
-- (v70) Velocidade automática (Ajustes → Rolagem, ligada por padrão; `S.as===false` desliga). `autoBase()` estima a duração: BPM escrito na cifra (senão 100), linha de letra = 8 tempos, linha só de acordes = 4, "2x" repete; espalha a altura visível da música (menos meia tela) por essa duração → acompanha fonte e acordes on/off. −/+ guardam um fator por música (`s.sm`). Rótulo "AUTO" sob o número. Sem botão de bater o tempo (decisão do dono).
+- (v70, **removida na v83**) Velocidade automática (Ajustes → Rolagem, ligada por padrão; `S.as===false` desliga). `autoBase()` estima a duração: BPM escrito na cifra (senão 100), linha de letra = 8 tempos, linha só de acordes = 4, "2x" repete; espalha a altura visível da música (menos meia tela) por essa duração → acompanha fonte e acordes on/off. −/+ guardam um fator por música (`s.sm`). Rótulo "AUTO" sob o número. Sem botão de bater o tempo (decisão do dono).
 - (v69) Tutorial de boas-vindas: o desenho do setlist mostra a música levantada com o dedo e setas de arrastar (sem ▲▼).
 - (v68) "Feito por Cosmic Capivara" (folha Apoie) é link para https://cosmic-capivara.pages.dev/ (nova aba).
 - (v67) Ao arrastar, o vizinho troca de lugar quando o item levantado cobre metade dele (como no iOS).
-- (v66) Setlist: as setas ▲▼ e "Subir/Descer na setlist" do menu foram removidas; a única forma de reordenar é segurar e arrastar. Uma dica (`li.hint`) no fim da lista explica o gesto. Strings novas traduzidas nas 8 línguas do DICT (en, es, fr, it, de, ja, ko, zh).
+- (v66; a dica saiu na v83) Setlist: as setas ▲▼ e "Subir/Descer na setlist" do menu foram removidas; a única forma de reordenar é segurar e arrastar. Uma dica (`li.hint`) no fim da lista explica o gesto. Strings novas traduzidas nas 8 línguas do DICT (en, es, fr, it, de, ja, ko, zh).
 
 ## Abas, ajuda, afinador, metrônomo (v78)
 - **Abas** embaixo (`#tabs`: Músicas, Afinador, Metrônomo, Ajuda) nas telas `TABV`; somem na música e na edição (`body.tabbed`). `goTab(v)`. Na música, `#pTn`/`#pMt` abrem as mesmas ferramentas numa folha (`toolSheet`).
-- **Ajuda** (`#vHelp`): tutoriais, feedback, apoio, Cosmic Capivara, versão.
+- **Ajuda** (`#vHelp`): tutoriais, feedback, backup (`#bkD`), apoio, Cosmic Capivara. Sem número de versão (regra do dono).
 - **Tutoriais** `steps([[html, legenda], …])` → `[html, start]`: uma frase por passo, 8 s cada (`STEP_MS`), para no último; usar ‹ › ou deslizar desliga o avanço automático; segurar pausa.
 - **Metrônomo** (`M`): agenda no relógio do WebAudio; continua com a folha fechada; para ao sair do app ou abrir outra música. BPM por música em `s.bpm` (senão o BPM escrito na cifra); fora de música em `S.mt`.
 - **Afinador** (`U`, `TUN`, `pitch()`): só escuta, nada é gravado nem enviado; o microfone é solto quando a tela some. Refeito na v82 (ver abaixo). `songTuning(s)` mostra afinação fora do padrão ao lado do capo e escolhe Drop D / ½ tom no afinador.
@@ -147,3 +148,12 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - (v82) **× nas buscas** (`#q` e `#sq`, `.qx`, `qxSync()`): aparece com texto, limpa e mantém o teclado; o × nativo do `type=search` fica escondido.
 - (v82) **Setlist**: "Próxima música" e "Próxima ›" abrem a música seguinte já rolando (`goNext()`, regra do dono). Nada avança de música sozinho; voltar (‹) não liga a rolagem; no modo colunas não liga.
 - (v82) **Afinador refeito** (o dono achou o antigo "tudo errado"): `pitch()` = método de McLeod (NSDF por FFT, primeiro pico ≥ 0,9 do maior, interpolação) entre marcadores `pitch-core-start/end`, que `tests/tuner_bench.js` lê. Filtro 55–1500 Hz; leitura a cada 40 ms; aceita só com clareza ≥ 0,85 e acima do ruído medido; troca de corda só depois de 3 leituras; mediana de 5 + suavização; segura a última leitura 1,5 s depois que a corda some. Mostra a corda-alvo (letra grande), centésimos e Hz. Tocar numa corda fixa nela (e toca a nota); tocar de novo solta. Chip "Cromático" (nota mais perto, sem cordas). Se o microfone abre numa taxa diferente da do áudio (alguns iPhones), recria o áudio na taxa do microfone. Ainda precisa de teste com violão de verdade.
+
+## v83 (pedidos do dono em vídeo, dez/2026)
+- **Capa** (`#cover`, logo depois de `<body>`): símbolo, "Começar" e rodapé Dúvidas / Feedback / Apoie. Aparece a cada abertura do zero; `sessionStorage['jb.cov']` evita que volte num reload. Não aparece ao voltar da busca (`jb.pend`), em compartilhamento, `#add=` ou `?tour`. O que abriria sozinho no início (apresentação, guia de instalação, cifra copiada) espera em `onCov()`. Feedback e Apoie abrem por cima dela. Nos testes, `jb.cov` já vem marcado.
+- **Fim da Biblioteca** limpo: sem dica de arrastar, sem backup, sem links (estão na Ajuda e na capa).
+- **Rolagem**: velocidade fixa por música (`s.sp`, padrão `SP0` = 5). `smOld()` converte o fator antigo (`s.sm`) na primeira vez que a música abre; `S.v83` marca a migração que apagou os `sp:2` que o app gravava sozinho. Backup novo leva `v:83`. O BPM escrito na cifra só serve ao metrônomo.
+- **Metrônomo**: `MSND` = Clique, Madeira, Baqueta (sintetizados em `mHit()`), volume em `mOut()`; ficam em `S.mt.snd` e `S.mt.vol`. O botão "Descobrir o BPM" tem texto fixo; só o número de cima muda.
+- **Toque**: `button:active` só com mouse. No toque, `.pressed` entra depois de ~90 ms parado e sai ao rolar. `.bar` e `.mtap` reagem na hora.
+- **Afinador**: `track()` (dentro dos marcadores `pitch-core`) decide a corda. Fluxo do dono: afina uma corda e já toca a próxima com a anterior ainda soando; a troca tem que ser imediata. A v82 zerava o contador de troca a cada leitura e só trocava depois de 1,5 s de silêncio. Agora 4 leituras seguidas que concordam em 45 centésimos bastam (~0,15 s); fala e ruído não passam; harmônicos da corda atual são dobrados de volta, a menos que haja um ataque novo.
+- **Barra de abas no iPhone instalado**: em página mais curta que a tela, ela subia a altura da barra de status; `html{min-height:calc(100% + env(safe-area-inset-top))}` (só iOS standalone). Conferir no aparelho.

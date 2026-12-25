@@ -14,7 +14,7 @@ SONGS = "JSON.parse(localStorage['cifras.v1']||'{\"songs\":[]}').songs"
 def page(b, ua, lang='pt-BR'):
     c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=lang, has_touch=True, is_mobile=True, service_workers='block')
     c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
-    pg = c.new_page(); pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
+    pg = c.new_page(); pg.add_init_script("localStorage.setItem('jb.onb','1');sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
 L = [l.rstrip('\n') for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'songs.txt'), encoding='utf-8')]
 A = [l for l in L if not l.startswith('# ')]
 ok('list file: one artist per line, no empty or repeated song', [l for l in L if l.startswith('#')] == ['# br', '# int'] and all(l.count('|') == 1 and all(x and x == x.strip() for x in l.split('|')[1].split(';')) and len(set(l.split('|')[1].split(';'))) == len(l.split('|')[1].split(';')) for l in A) and len({l.split('|')[0] for l in A}) == len(A))

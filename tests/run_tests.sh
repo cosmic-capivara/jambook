@@ -11,7 +11,7 @@ SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
 fail=0
-for t in tests/test_add.py tests/test_new.py tests/test_sl.py tests/test_junk.py tests/test_crop.py tests/test_flow.py tests/test_direct.py tests/test_tools.py tests/test_sug.py tests/test_v82.py; do
+for t in tests/test_add.py tests/test_new.py tests/test_sl.py tests/test_junk.py tests/test_crop.py tests/test_flow.py tests/test_direct.py tests/test_tools.py tests/test_sug.py tests/test_v82.py tests/test_v83.py; do
   out=$(python3 "$t" 2>&1)
   if echo "$out" | grep -qE '^FAIL|Traceback|leaked junk: \[.+\]|lost lyrics: \[.+\]|errors?: \[.+\]'; then
     echo "✗ $t"; echo "$out" | grep -E '^FAIL|Traceback|Error|leaked|lost|errors' | head -20; fail=1

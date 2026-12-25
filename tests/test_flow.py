@@ -16,7 +16,7 @@ def vis(pg, hidden):
     pg.evaluate("h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", hidden)
 def ctx(b, ua, perms, standalone=False):
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale='pt-BR', has_touch=True)
-    c.add_init_script("try{localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     if standalone: c.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
     if perms: c.grant_permissions(perms, origin=BASE.rstrip('/'))
     return c
