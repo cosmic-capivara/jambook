@@ -123,6 +123,11 @@ with sync_playwright() as p:
     for w in (320, 375, 390, 430):
         pg = page(b, IOS, NOCOV); pg.set_viewport_size({'width': w, 'height': 700}); pg.tap('#tabs [data-v=vTune]'); pg.wait_for_timeout(300)
         rows = pg.evaluate("Object.values([...document.querySelectorAll('.tuner .tchips button')].reduce((a,b)=>{const y=Math.round(b.getBoundingClientRect().top);a[y]=(a[y]||0)+1;return a},{}))"); ok(f'{w}px: tuning chips {rows}, no overflow', min(rows) >= 2 and pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    # v84: from scratch -> Todas; reload or coming back with a song -> same setlist
+    st = {'songs': songs(3), 'lists': [{'id': 'L', 'n': 'Show', 'ids': ['s0']}], 'vl': 'L'}; on = lambda g: g.evaluate("[document.querySelector('[data-vl][aria-pressed=true],[data-vl].on')?.dataset.vl,document.querySelectorAll('#list li.it').length,JSON.parse(localStorage['cifras.v1']).lists.length]")
+    pg = page(b, IOS, state=st); pg.tap('#cvGo'); pg.wait_for_timeout(500); ok(f'opened from scratch: Todas {on(pg)}', on(pg) == ['all', 3, 1])
+    pg.tap('[data-vl=L]'); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(500); ok(f'reload keeps the setlist {on(pg)}', on(pg) == ['L', 1, 1])
+    pg = page(b, IOS, "localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'asa']))", state=st); ok(f'back from the search keeps the setlist {on(pg)}', on(pg) == ['L', 1, 1])
     # seen live: a Brazilian, Android in English. Brazilian site, straight to the song page; abroad nothing changes
     def trip(ua, loc, tz, lib=True, langs=None):
         c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=loc, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block'); seen = []

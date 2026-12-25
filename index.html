@@ -275,6 +275,8 @@ C          D            G
   Que a noite é longa e é nossa a vez`};
 let S={songs:[SAMPLE],font:17,flat:false,lists:[],sort:'az',vl:'all'},cur=null;
 try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&Array.isArray(v.songs))S=Object.assign(S,v)}catch(e){}
+// Opened from scratch (cover on screen): the library starts on Todas, not on the last setlist. Reloads and coming back with a song keep it.
+if(document.getElementById('cover'))S.vl='all';
 const SUP=['pt','en','es','fr','it','de','ja','ko','zh'],nl=(navigator.language||'pt').slice(0,2).toLowerCase(),htmlLang=()=>{document.documentElement.lang=LG==='pt'?'pt-BR':LG==='zh'?'zh-CN':LG};let LG=SUP.includes(S.lang)?S.lang:(SUP.includes(nl)?nl:'en');htmlLang();
 const T=s=>(DICT[LG]&&DICT[LG][s])||(LG!=='pt'&&DICT.en[s])||s;
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -1190,7 +1192,7 @@ function pickSheet(t,O,now,fn){const E=$('sheet');E.dataset.id='';E.innerHTML=`<
 // Changes the language on the spot: same tab, same scroll. The other screens draw themselves again when opened.
 function setLang(v){const old=LG;S.lang=v;save();LG=v;htmlLang();BRS=isBRS();SG=SGp=null;i18nDom(old);setVals();document.querySelector('.instapp').textContent='📲 '+T('Instalar o app');const y=scrollY;lib();scrollTo(0,y)}
 function support(){const E=$('sheet');E.innerHTML=`<h4>${T('Apoie o desenvolvedor')}</h4><p class="sup">${T('O Jambook é gratuito e sem anúncios. Se ele te ajuda, um café ajuda a mantê-lo vivo.')}</p><a class="kofi" href="https://ko-fi.com/cosmiccapivara" target="_blank" rel="noopener">☕ ${T('Apoiar no Ko-fi')}</a>${LG==='pt'?`<div class="pix">${PIXSVG}<p>Ou via <b>Pix</b>: aponte a câmera do app do banco para o QR Code, ou copie o código.</p><button type="button" class="pixbtn" data-a="pix">Copiar código Pix</button></div>`:''}<p class="sup" style="text-align:center">${T('Feito por')} <a class="cc" href="https://cosmic-capivara.pages.dev/" target="_blank" rel="noopener">Cosmic Capivara</a></p><button type="button" class="cancel" data-a="x">${T('Fechar')}</button>`;E.hidden=false;$('sheetBg').hidden=false}
-const VERS='83'; // not shown in the app (owner's rule); goes with the feedback
+const VERS='84'; // not shown in the app (owner's rule); goes with the feedback
 const FBURL=(/pages\.dev$|^localhost$|^127\./.test(location.hostname)?'':'https://jambook.pages.dev')+'/api/feedback';
 const FLG={};const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||FLG[k];localStorage.setItem(k,v)}catch(e){}FLG[k]=v};
 function feedback(o){o=o||{};const so=o.song,E=$('sheet');E.dataset.id='';let k=so?'cifra':'ideia';
