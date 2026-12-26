@@ -36,17 +36,20 @@ with sync_playwright() as p:
         pg.tap('.qx[data-for=sq]'); pg.wait_for_timeout(200)
         ok(u + ': × clears the add box and the suggestions, sheet stays', pg.input_value('#sq') == '' and not pg.is_visible('#sgs') and pg.is_visible('#sheet') and pg.is_visible('.alt4'))
         ok(u + ': no errors', not pg.errs)
-    # setlist: next song starts scrolling by itself
+    # setlist: every song opens stopped, whether or not the previous one was scrolling (v85)
     pg = page(b)
     pg.evaluate("""x=>{const K='cifras.v1',S=JSON.parse(localStorage[K]||'{"songs":[],"lists":[]}');S.songs=S.songs||[];S.lists=S.lists||[];const ids=[];for(const t of ['Asa Um','Asa Dois','Asa Tres']){const id='s'+t.length+t.slice(-2);ids.push(id);S.songs.push({id,t,a:'Banda Exemplo',x})}S.lists.push({id:'L1',n:'Show',ids});S.vl='L1';localStorage[K]=JSON.stringify(S)}""", SONG)
     pg.reload(); pg.wait_for_timeout(600); pg.locator('#list button[data-id]', has_text='Asa Um').first.click(); pg.wait_for_timeout(500)
     ok('first song opens stopped', 'Rolar' in pg.inner_text('#play'))
-    pg.tap('#pNext'); pg.wait_for_timeout(1500); y = pg.evaluate('scrollY')
-    ok('Próxima › opens the next song scrolling', pg.inner_text('#pT') == 'Asa Dois' and 'Pausar' in pg.inner_text('#play') and y > 0)
-    pg.tap('#play'); pg.evaluate("window.scrollTo(0,document.body.scrollHeight)"); pg.wait_for_timeout(400); pg.tap('#nextEnd'); pg.wait_for_timeout(300)
-    ok('next song starts from the top', pg.evaluate('scrollY') < 40 and pg.inner_text('#pT') == 'Asa Tres')
-    pg.wait_for_timeout(1200); ok('"Próxima música" opens it scrolling', 'Pausar' in pg.inner_text('#play') and pg.evaluate('scrollY') > 0)
-    pg.tap('#pPrev'); pg.wait_for_timeout(1200); ok('going back does not start it', pg.inner_text('#pT') == 'Asa Dois')
+    stopped = lambda t: pg.inner_text('#pT') == t and 'Rolar' in pg.inner_text('#play') and pg.evaluate('scrollY') == 0
+    def roll():
+        pg.tap('#play'); pg.wait_for_timeout(700); return 'Pausar' in pg.inner_text('#play') and pg.evaluate('scrollY') > 0
+    pg.tap('#pNext'); pg.wait_for_timeout(1500); ok('Próxima › while stopped: next song opens stopped', stopped('Asa Dois'))
+    ok('the play button starts it', roll())
+    pg.evaluate("document.getElementById('nextEnd').click()"); pg.wait_for_timeout(1500); ok('"Próxima música" while scrolling: opens stopped at the top', stopped('Asa Tres'))
+    ok('scrolling again', roll()); pg.evaluate("document.getElementById('pPrev').click()"); pg.wait_for_timeout(1500); ok('going back while scrolling: opens stopped', stopped('Asa Dois'))
+    ok('scrolling once more', roll()); pg.evaluate("document.getElementById('pNext').click()"); pg.wait_for_timeout(1500); ok('Próxima › while scrolling: opens stopped', stopped('Asa Tres'))
+    pg.tap('#pPrev'); pg.wait_for_timeout(500); pg.evaluate("window.scrollTo(0,document.body.scrollHeight)"); pg.wait_for_timeout(400); pg.tap('#nextEnd'); pg.wait_for_timeout(1500); ok('"Próxima música" at the end while stopped: opens stopped at the top', stopped('Asa Tres'))
     ok('setlist: no errors', not pg.errs)
     b.close()
     # tuner, fake microphone
