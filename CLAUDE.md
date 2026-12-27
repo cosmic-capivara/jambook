@@ -98,6 +98,8 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_flow.py`: pending add survives reload, Android one-tap paste, duplicates, partial/no-chord check, code paste refused, copied-chords offer, paste pill on return, iOS Safari vs installed app.
 - `test_v82.py`: × das buscas, setlist que abre a próxima música parada, afinador com microfone falso (estável, desafinado, corda fixada, cromático, som baixo, segura a leitura). Roda também `tuner_bench.js` (node, sem navegador: precisão do `pitch()` em cordas sintéticas).
 - `test_v83.py`: capa, fim da lista, backup nos Ajustes, velocidade fixa, sons/volume do metrônomo, toque ao rolar, afinador corda após corda. Roda também `tuner_flow.js` (node: seis cordas seguidas sem abafar, tarraxa girando, fala).
+- `test_v86.py`: cifra antiga sem acordes (letra + recados + tablatura quebrada pela tela do celular), letra pura com seção no meio.
+- Rode com `TZ=UTC` se a máquina estiver em fuso brasileiro: `BRS` olha o fuso, e os testes em inglês falham.
 - `test_sug.py`: song suggestions (ranking, tap, library box, keyboard, list unavailable) and the format of `songs.txt`.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
@@ -167,3 +169,9 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - **Ajustes ficam na música** (regra do dono): tom `tr`, velocidade `sp`, letra `fs`, acordes `hc`, BPM `bpm`, compasso `bt`. Música nunca ajustada segue `S.font` (último tamanho usado). Campo novo por música precisa entrar também em `imp()`.
 - **Backup** (Ajustes): duas linhas, Salvar (`#bkDl`) e Restaurar (`#bkFile`), iguais às outras; sem JSON, contagem ou sanfona. O resultado sai em `toast()`: texto que aparece dentro da página empurra a tela (o dono viu "tremer"). No iPhone, Salvar abre a folha de compartilhar com o arquivo (`navigator.share`); nos outros, baixa. A música de exemplo não entra.
 - **Visto ao vivo (25/12/2026)**: brasileiro com Android em inglês caiu no site em inglês, o buscador parou na lista e o toque abriu o app instalado daquele site, de onde não dá para copiar. Por isso `BRS` e `directUrl()`. Por que o buscador parou não foi descoberto. Se a pessoa tiver o app do site brasileiro, o endereço direto pode abrir nele (não testado).
+
+## v86: cifras antigas sem nenhum acorde (dez/2026)
+- Caso real (recado da caixa): arquivo de 1994, com cabeçalho de e-mail, recados do autor, letra e tablatura sem nome das cordas. **A letra inteira sumia**: `render()` tratava tudo antes do primeiro cabeçalho ("INTRO") como créditos. Agora, sem nenhum acorde na cifra, uma estrofe antes do primeiro cabeçalho é letra (também em letra pura salva com [Refrão] no meio).
+- `plainSheet(x,título)` só roda quando não há linha de acorde (a linha "Tom:" não conta). Cifra com acordes não passa por ela. Ela: junta linhas quebradas pela tela do celular (linha original começa com U+200B, continuação não); tira cabeçalho de e-mail, comentário com `#` e o que vem antes do título em maiúsculas; cola as duas metades da tablatura (separadas por uma linha com um só espaço); tira recados em volta da tablatura, mas nunca uma estrofe (4+ linhas curtas).
+- `#song.pl` (sem acorde sobre a letra) = linhas juntas e respiro entre as estrofes.
+- Acordes citados no recado ("over Dm and C chords") aparecem no topo, em "Acordes". O app não inventa onde cada acorde entra.
