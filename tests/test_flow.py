@@ -138,7 +138,7 @@ with sync_playwright() as p:
         tag = 'ios app' if sa else 'ios safari'
         pg.click('#bNew'); pg.wait_for_timeout(200)
         t = pg.inner_text('#sheet')
-        ok(tag + ' add sheet: copy-all, back + Colar, paste button', 'COPIAR TODA A CIFRA' in t and 'volte aqui' in pg.inner_text('#sheet p.how1') and pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
+        ok(tag + ' add sheet: copy-all, back + Colar, paste button', 'COPIAR TODA A CIFRA' in t and ('feche no ✕' if sa else 'volte aqui') in pg.inner_text('#sheet p.how1') and pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
         if not sa: pg.screenshot(path='/tmp/f_ios_add.png')
         vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
         ok(tag + ' back -> one Colar button', pg.locator('#sheet button.big[data-a=paste]').count() == 1 and '🎸' in pg.inner_text('#sheet h4') and pg.locator('#pbox').count() == 0)
@@ -148,10 +148,10 @@ with sync_playwright() as p:
         ok(tag + ' Colar -> plays with title', pg.is_visible('#vPlay') and 'Chuva no Telhado' in pg.inner_text('#pT'))
         res.append(tag + ' errors: ' + json.dumps(errs)); c.close()
 
-    # iOS installed app: the search engine only lands on the song in Safari; known songs open over the app (test_v89)
+    # iOS installed app: a window over the app (test_v89), not a Safari tab per search
     c = ctx(b, IOS, [], standalone=True); pg = c.new_page()
     pg.goto(BASE); pg.wait_for_timeout(300)
-    ok('ios app -> search through Safari', pg.evaluate("SEARCH('x')").startswith('x-safari-https://'))
+    ok('ios app -> plain https search', pg.evaluate("SEARCH('x')").startswith('https://'))
     c.close()
     # in a song: the header hides while reading down and comes back on scroll up
     c = ctx(b, IOS, ['clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

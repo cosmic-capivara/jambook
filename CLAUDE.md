@@ -200,6 +200,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 
 ## v89 (teste): busca numa janela por cima do app instalado no iPhone
 - Só no app instalado no iPhone (`IAB`): endereço `https:` comum em janela nova (`leave()`), que o iOS abre por cima do app e some ao fechar. No Safari continua `x-safari-https:` (mesma aba); Android e computador não mudam.
-- **Dentro da janela o buscador para na lista de resultados** (vídeo do dono). Por isso só abre nela quem tem endereço direto (`directUrl()`/`songUrl()`/simplificada); no app instalado basta o título, se só uma música da lista tiver aquele nome (89% das 3.760 têm endereço); nome sem endereço conhecido e "Buscar de novo" seguem pelo Safari com `SEARCH()`, que cai na música.
+- **O buscador só cai direto na música se não souber de onde a pessoa veio** (`rel=noreferrer` em `leave()`; conferido ao vivo em 28/12/2026 com e sem). Com a origem, para na lista: era o que o dono via, e provavelmente o caso do Android de 25/12. Nome da lista com endereço abre direto (basta o título, se só uma música tiver aquele nome); o resto e "Buscar de novo" vão pelo buscador, também na janela, e ele aceita erro de digitação.
+- O ✕ da janela some ao rolar a página para baixo e volta ao subir (é do iOS). Por isso a dica do app instalado diz "feche no ✕".
 - O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
 - **Não publicar sem o dono testar com o app instalado num iPhone**: os testes só simulam a janela. Se falhar, `IAB=false` volta ao comportamento da v88.

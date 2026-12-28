@@ -12,7 +12,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     def page(app=True):
         c = b.new_context(user_agent=IOS, viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo', has_touch=True, is_mobile=True, service_workers='block')
-        c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
+        c.refs = []; c.route(lambda u: not u.startswith(BASE), lambda r: (c.refs.append((r.request.url, r.request.headers.get('referer'))), r.fulfill(body='x', content_type='text/html')))
         c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');navigator.permissions.query=()=>Promise.reject(new Error('no'))" + (";Object.defineProperty(navigator,'standalone',{value:true})" if app else ''))
         pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.pops = []; c.on('page', lambda q: pg.pops.append(q)); pg.goto(BASE); pg.wait_for_timeout(500); return pg
     def closed(pg):  # the person closes the window; the app is told nothing
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     restart = lambda pg: (pg.evaluate('delete document.hidden'), pg.reload(), pg.wait_for_timeout(1300))  # without the fake 'visible', which a real page does not have while it unloads
     paste = lambda pg, t: (pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", t), pg.tap('#sheet .big[data-a=paste]'), pg.wait_for_timeout(600))
     pg = page(); pg.tap('#bNew'); pg.fill('#sq', 'Lua Nova · Trio'); pg.tap('#srch .sbtn'); u = closed(pg)
-    ok('search opens the page of the song in one window (not the search engine, seen stuck there) and the app stays', len(u) == 1 and u[0].endswith('cifraclub.com.br/trio/lua-nova/') and pg.url.startswith(BASE))
+    ok('search opens the page of the song in one window and the app stays', len(u) == 1 and u[0].endswith('cifraclub.com.br/trio/lua-nova/') and pg.url.startswith(BASE))
     ok('Colar is already there, with the name', pg.is_visible('#sheet .big[data-a=paste]') and 'Lua Nova' in pg.inner_text('#sheet'))
     paste(pg, cif('', '', 'nova')); ok('pasted: opens with the searched name', pg.is_visible('#vPlay') and pg.inner_text('#pT') == 'Lua Nova' and not pg.is_visible('#sheet'))
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(700); ok('leaving the app later does not bring Colar back', not pg.is_visible('#sheet'))
@@ -38,14 +38,12 @@ with sync_playwright() as p:
     ok('list: simplified version in a window too', len(u) == 1 and u[0].endswith('/trio/riacho/simplificada.html') and 'Colar versão simplificada' in pg.inner_text('#sheet'))
     paste(pg, cif('Riacho', 'Trio', 'riacho')); ok('list: replaced and on to the last one', 'One' in pg.inner_text('#sheet') and pg.is_visible('#fqG'))
     pg.tap('#fqG'); n += len(closed(pg)); paste(pg, cif('Mar Alto', 'Trio', 'mar')); ok('list: complete', 'Lista completa' in pg.inner_text('#sheet') and n == 4 and len(pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")) == 3); ok('list: no errors', not pg.errs)
-    # through Safari. Headless Chromium hangs on x-safari-https, so coming back is a fresh page in the same browser (as in test_flow)
-    def safari(name, tap):
-        pg = page(); pg.tap('#bNew'); pg.fill('#sq', name); pg.tap('#srch .sbtn')
-        if tap: closed(pg); pg.evaluate("setTimeout(()=>document.getElementById('qpR').click(),50)")
-        pg.wait_for_timeout(700); n = len(pg.pops); q = pg.context.new_page(); pg.close(); q.goto(BASE); q.wait_for_timeout(1300)
-        return n == 0 and q.is_visible('#sheet .big[data-a=paste]') and name.split(' · ')[0] in q.inner_text('#sheet')
-    ok('Buscar de novo: through Safari, then Colar', safari('Mar Alto · Trio', 1))
-    ok('a name without a known address: through Safari, then Colar', safari('Nome Sem Endereco', 0))
-    ok('and that search is the one that lands on the song', page().evaluate("SEARCH('x')").startswith('x-safari-https://duckduckgo.com/?q=%5Cx'))
-    pg = page(app=False); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); pg.wait_for_timeout(500); ok('in Safari nothing changes', len(pg.pops) == 0 and pg.evaluate("SEARCH('x')").startswith('x-safari-https:'))
+    # everything else goes through the search, in the window too, without saying where it comes from (with a referrer the search engine stops on its list)
+    pg = page(); pg.tap('#bNew'); ok('the hint says how to come back', 'feche no ✕' in pg.inner_text('#sheet .how1')); pg.fill('#sq', 'One mettalica'); pg.tap('#srch .sbtn'); u = closed(pg)
+    ok('misspelled name: the search, in the window, then Colar', len(u) == 1 and u[0].startswith('https://duckduckgo.com/?q=%5C') and pg.is_visible('#sheet .big[data-a=paste]'))
+    pg.tap('#qpR'); u = closed(pg); ok('Buscar de novo: the search, in the window', len(u) == 1 and u[0].startswith('https://duckduckgo.com/'))
+    R = [r for r in pg.context.refs if 'duckduckgo.com/?q' in r[0]]; ok('the search engine is not told where the person comes from', len(R) == 2 and not any(r[1] for r in R)); ok('no errors here', not pg.errs)
+    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'), encoding='utf-8').read(); D = json.JSONDecoder().raw_decode(s[s.index('const DICT=') + 11:])[0]
+    ok('the hint exists in the 8 other languages', len(D) == 8 and all(any(k.endswith('feche no ✕.') and '✕' in v and v != k for k, v in D[l].items()) for l in D))
+    pg = page(app=False); pg.tap('#bNew'); H = pg.inner_text('#sheet .how1'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); pg.wait_for_timeout(500); ok('in Safari nothing changes', 'volte aqui' in H and len(pg.pops) == 0 and pg.evaluate("SEARCH('x')").startswith('x-safari-https:'))
 sys.exit(1 if fails else 0)
