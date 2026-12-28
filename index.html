@@ -690,10 +690,10 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigato
 // Safari tab behind per search. iOS may not tell the app that the window closed, so "Colar" is put on the screen before leaving.
 // In Safari itself the search stays in the same tab (x-safari-https).
 const IAB=IOS&&STD,saf=u=>IOS&&!IAB?u.replace(/^https:/,'x-safari-https:'):u;
-function leave(u){if(IOS&&!IAB){location.href=u;return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();if(IAB)setTimeout(()=>{BK=1;quickPaste()},350)}
+function leave(u){if(/^x-safari/.test(u)){location.href=u;return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();if(IAB)setTimeout(()=>{BK=1;quickPaste()},350)}
 const isBRS=()=>LG==='pt'||(navigator.languages||[]).some(l=>/^pt/i.test(l))||(()=>{try{return /^(Brazil\/|America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Porto_Acre|Eirunepe|Araguaina|Noronha)$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){return false}})();
 let BRS=isBRS();
-function SEARCH(q,sm){q=q.replace(/ · /g,' ');const u=/SamsungBrowser/i.test(navigator.userAgent)?'https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com')):'https://duckduckgo.com/?q='+encodeURIComponent('\\'+q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com'));return saf(u)};
+function SEARCH(q,sm){q=q.replace(/ · /g,' ');const u=/SamsungBrowser/i.test(navigator.userAgent)?'https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com')):'https://duckduckgo.com/?q='+encodeURIComponent('\\'+q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com'));return IOS?u.replace(/^https:/,'x-safari-https:'):u};
 let lastQ='';
 // × inside the search boxes: shown when there is text; clears it, keeps the keyboard up and refreshes what depends on it.
 function qxSync(){for(const b of document.querySelectorAll('.qx')){const i=$(b.dataset.for);b.hidden=!i||!i.value}}
@@ -731,8 +731,10 @@ function songUrl(t,a){const sl=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,
 function simpleUrl(s){const d=songUrl(s.t,s.a),u=d&&d+'simplificada.html';return u?saf(u):SEARCH(s.t+' '+(s.a||''),1)}
 // Android/desktop: a song from the list opens straight on its page. The search engine sometimes stops on its results page there,
 // and tapping a result can open another app. "Buscar de novo" (again) goes through the search, in case the address was wrong.
-// iPhone keeps the search, tested by the owner.
-function directUrl(q){if(IOS||!BRS)return'';let[t,a]=q.split(' · ');if(!a&&SG){const v=SGN(q),m=SG.find(s=>v===s.n+' '+s.an||v===s.an+' '+s.n);if(m)[t,a]=[m.t,m.a]}return a?songUrl(t,a):''}
+// iPhone: the installed app opens that address in the window over the app; a name without one goes to Safari through the search,
+// because inside the window the search engine stops on its results page (owner's video, v89). In Safari: always the search.
+function directUrl(q){if(IOS&&!IAB||!BRS)return'';let[t,a]=q.split(' · ');if(!a&&SG){const v=SGN(q),m=SG.find(s=>v===s.n+' '+s.an||v===s.an+' '+s.n)||(IAB&&(o=>o.length===1&&o[0])(SG.filter(s=>v===s.n)));if(m)[t,a]=[m.t,m.a]}return a?songUrl(t,a):''}
+if(IAB)sugLoad().catch(()=>{}); // the title alone is enough there when only one listed song has it
 // Trip over: back to the song, or to the next name when it came from the song list (jb.simp[2]).
 const simpQ=()=>{try{return !!FQ&&!!JSON.parse(localStorage.getItem('jb.simp')||'[]')[2]}catch(e){return false}};function simpEnd(sp,q){lastQ='';closeSheet();if(q)queueSheet(sp.t);else open(sp)}
 // Says the sheet is mostly riffs and lets the person choose (owner's rule: nothing opens by itself).
