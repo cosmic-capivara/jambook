@@ -50,7 +50,8 @@ with sync_playwright() as p:
     # first time
     for ua, u in ((AND, 'Android'), (IOS, 'iPhone')):
         pg = page(ua, new=True); pg.tap('#cvGo'); pg.wait_for_timeout(1800); shot(pg, u + '-first')
-        ok(u + ': Começar opens the example', pg.inner_text('#pT') == 'Café no Fogão' and pg.is_visible('#play') and not pg.query_selector('#onb') and not pg.is_visible('#sheet'))
+        ok(u + ': Começar opens the library, with the example in it and nothing on top', pg.is_visible('#list button[data-id=exemplo]') and not pg.is_visible('#play') and not pg.query_selector('#onb') and not pg.is_visible('#sheet'))
+        pg.tap('#list button[data-id=exemplo]'); pg.wait_for_timeout(500)
         pg.tap('#play'); pg.wait_for_timeout(900); ok(u + ': the example scrolls', pg.evaluate('scrollY') > 0); pg.tap('#play')
         pg.locator('#exAdd').scroll_into_view_if_needed(); pg.wait_for_timeout(300); shot(pg, u + '-exend'); pg.tap('#exAdd'); pg.wait_for_timeout(400); ok(u + ': the example leads to adding a song', pg.is_visible('#sq')); shot(pg, u + '-add')
         pg.evaluate("t=>takeText(t)", cif('Primeira', 'Trio', 'um')); pg.wait_for_timeout(500); ok(u + ': no install sheet over the new song', pg.inner_text('#pT') == 'Primeira' and not pg.is_visible('#sheet') and not pg.query_selector('#exAdd'))
@@ -61,7 +62,8 @@ with sync_playwright() as p:
     pg = page(new=True, ua=IOS + ' Instagram 300.0'); pg.tap('#cvGo'); pg.wait_for_timeout(1800); ok('inside Instagram: told to open the browser', pg.is_visible('#cpL'))
 
     # support
-    pg = page(); pg.evaluate('support()'); pg.wait_for_timeout(300); shot(pg, 'pix')
+    pg = page(); pg.evaluate('support()'); pg.wait_for_timeout(300); shot(pg, 'pix'); pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(300); shot(pg, 'pix-dark')
+    ok('Ko-fi looks like a button in the dark theme too', pg.evaluate("getComputedStyle(document.querySelector('.kofi')).backgroundColor!==getComputedStyle(document.getElementById('sheet')).backgroundColor"))
     y = pg.evaluate("[document.querySelector('[data-a=pix]'),document.querySelector('.pixqr'),document.querySelector('.kofi')].map(e=>e.getBoundingClientRect().top)")
     ok('Brazil: Pix first, Ko-fi last', y == sorted(y)); pg.tap('[data-a=pix]'); pg.wait_for_timeout(200); ok('Pix code copied', pg.evaluate('navigator.clipboard.readText()').startswith('000201') and 'Copiado' in pg.inner_text('[data-a=pix]'))
     pg = page(locale='en-US'); pg.evaluate('support()'); ok('Brazilian with the phone in English: Pix too', pg.is_visible('[data-a=pix]') and 'Copy Pix' in pg.inner_text('#sheet'))
@@ -77,7 +79,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(500); pg.tap('#bNew'); pg.wait_for_timeout(300); ok('the list survives closing the app', '3 de 4' in pg.inner_text('.many')); shot(pg, 'fila-cont')
     pg.evaluate("t=>takeText(t)", cif('Avulsa', 'Trio', 'av')); pg.wait_for_timeout(400); ok('a song added on the side opens and leaves the list alone', pg.inner_text('#pT') == 'Avulsa' and not pg.is_visible('#sheet'))
     pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('.many'); pg.wait_for_timeout(200); ok('resumes at the same song', 'Asa Tres' in sheet(pg)); pg.tap('#fqS'); pg.wait_for_timeout(200); ok('Pular', '99 Balões' in sheet(pg))
-    pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, cif('99 Balões', 'Trio', 'bal')); ok('end of the list', 'Lista completa' in sheet(pg)); shot(pg, 'fila-fim'); pg.tap('#fqE'); pg.wait_for_timeout(300)
+    pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, cif('99 Balões', 'Trio', 'bal')); ok('end of the list: only that, no song name', 'Lista completa' in sheet(pg) and '99' not in sheet(pg)); shot(pg, 'fila-fim'); pg.tap('#fqE'); pg.wait_for_timeout(300)
     ok('library with everything', pg.is_visible('#list') and len(lib(pg)) == 5); pg.tap('#bNew'); pg.wait_for_timeout(200); ok('list gone', 'Várias músicas' in pg.inner_text('.many')); ok('list: no errors', not pg.errs)
     # emptying the list ends it
     pg.tap('.many'); pg.fill('#fqT', 'Outra A\nOutra B'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqL'); pg.wait_for_timeout(200); ok('Editar lista keeps the names', pg.input_value('#fqT') == 'Outra A\nOutra B'); pg.fill('#fqT', ''); pg.tap('#fqG'); pg.wait_for_timeout(200); ok('emptied: list closed', not pg.is_visible('#sheet') and pg.evaluate("localStorage['jb.fila']===undefined"))

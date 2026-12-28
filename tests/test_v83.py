@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg = page(b, init="localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'asa']))"); ok('no cover when coming back from the search', not pg.query_selector('#cover'))
     pg = page(b, url='#add=' + 'G%20%20C%0ALinha%20um%0AD%20%20G%0ALinha%20dois%0A' * 6); ok('no cover with a shared song', not pg.query_selector('#cover'))
     pg = page(b, seen=False); ok('first time: cover first, tour not yet', pg.is_visible('#cvGo') and not pg.query_selector('#onb'))
-    pg.tap('#cvGo'); pg.wait_for_timeout(500); ok('first time: Começar opens the example, no tour', not pg.query_selector('#onb') and pg.is_visible('#exAdd'))
+    pg.tap('#cvGo'); pg.wait_for_timeout(500); ok('first time: Começar opens the library, no tour', not pg.query_selector('#onb') and pg.is_visible('#list li.it'))
     pg = page(b, locale='fr-FR'); t = pg.inner_text('#cover'); ok('cover translated', 'Commencer' in t and 'Começar' not in t and 'Dúvidas' not in t)
     # library end, help
     pg = page(b, IOS, NOCOV, state={'songs': songs(14), 'lists': [{'id': 'L', 'n': 'Show', 'ids': [f's{i}' for i in range(14)]}], 'vl': 'L'})
