@@ -148,10 +148,10 @@ with sync_playwright() as p:
         ok(tag + ' Colar -> plays with title', pg.is_visible('#vPlay') and 'Chuva no Telhado' in pg.inner_text('#pT'))
         res.append(tag + ' errors: ' + json.dumps(errs)); c.close()
 
-    # iOS installed app: still jumps to Safari
+    # iOS installed app: a window over the app (v89), not a Safari tab per search
     c = ctx(b, IOS, [], standalone=True); pg = c.new_page()
     pg.goto(BASE); pg.wait_for_timeout(300)
-    ok('ios app -> x-safari url', pg.evaluate("SEARCH('x')").startswith('x-safari-https://'))
+    ok('ios app -> plain https url', pg.evaluate("SEARCH('x')").startswith('https://'))
     c.close()
     # in a song: the header hides while reading down and comes back on scroll up
     c = ctx(b, IOS, ['clipboard-write']); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

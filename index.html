@@ -652,7 +652,7 @@ function toast(msg,undo){const E=$('toast');E.innerHTML='<span></span>'+(undo?'<
 function delSong(id){const s=S.songs.find(x=>x.id===id);if(!s)return;const mem=S.lists.filter(l=>l.ids.includes(id)).map(l=>[l,l.ids.indexOf(id)]);
   S.songs=S.songs.filter(x=>x!==s);for(const l of S.lists)l.ids=l.ids.filter(i=>i!==id);save();lib();
   toast('“'+(s.t||'')+'” '+T('excluída'),()=>{S.songs.push(s);for(const[l,i]of mem)if(!l.ids.includes(id))l.ids.splice(Math.min(i,l.ids.length),0,id);save();lib()})}
-function closeSheet(){BK=0;$('sheet').hidden=true;$('sheetBg').hidden=true;$('sheet').style.bottom=$('sheet').style.maxHeight=''}
+function closeSheet(){BK=0;if(IAB)clrPend();$('sheet').hidden=true;$('sheetBg').hidden=true;$('sheet').style.bottom=$('sheet').style.maxHeight=''}
 $('sheetBg').onclick=closeSheet;
 function sheet(id){const s=S.songs.find(x=>x.id===id);if(!s)return;const sl=S.lists.find(l=>l.id===S.vl);
   let h='<h4></h4><p class="sub"></p><div class="grp"><button type="button" data-a="play"><i class="mi">▶︎</i><span>'+T('Abrir')+'</span></button><button type="button" data-a="edit"><i class="mi">✎</i><span>'+T('Editar cifra')+'</span></button><button type="button" data-a="fb"><i class="mi">💬</i><span>'+T('Cifra com problema? Avise a gente!')+'</span></button></div>';
@@ -686,9 +686,14 @@ $('fX').addEventListener('paste',()=>setTimeout(()=>$('fX').blur(),60));
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),AND=/Android/i.test(navigator.userAgent),STD=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 // Where the chords come from: the Brazilian site for anyone who speaks Portuguese or is in Brazil, whatever the phone's language
 // (seen live: a Brazilian with the phone in English was sent to the English site, whose app opened instead of the page).
+// Installed on the iPhone (IAB): a plain link in a new window opens over the app and is gone when closed; x-safari-https left one
+// Safari tab behind per search. iOS may not tell the app that the window closed, so "Colar" is put on the screen before leaving.
+// In Safari itself the search stays in the same tab (x-safari-https).
+const IAB=IOS&&STD,saf=u=>IOS&&!IAB?u.replace(/^https:/,'x-safari-https:'):u;
+function leave(u){if(IOS&&!IAB){location.href=u;return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();if(IAB)setTimeout(()=>{BK=1;quickPaste()},350)}
 const isBRS=()=>LG==='pt'||(navigator.languages||[]).some(l=>/^pt/i.test(l))||(()=>{try{return /^(Brazil\/|America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Porto_Acre|Eirunepe|Araguaina|Noronha)$)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){return false}})();
 let BRS=isBRS();
-function SEARCH(q,sm){q=q.replace(/ · /g,' ');const u=/SamsungBrowser/i.test(navigator.userAgent)?'https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com')):'https://duckduckgo.com/?q='+encodeURIComponent('\\'+q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com'));return IOS?u.replace(/^https:/,'x-safari-https:'):u};
+function SEARCH(q,sm){q=q.replace(/ · /g,' ');const u=/SamsungBrowser/i.test(navigator.userAgent)?'https://www.google.com/search?btnI=1&q='+encodeURIComponent(q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com')):'https://duckduckgo.com/?q='+encodeURIComponent('\\'+q+(BRS?(sm?' cifra simplificada':' cifra')+' site:cifraclub.com.br':' chords site:ultimate-guitar.com'));return saf(u)};
 let lastQ='';
 // × inside the search boxes: shown when there is text; clears it, keeps the keyboard up and refreshes what depends on it.
 function qxSync(){for(const b of document.querySelectorAll('.qx')){const i=$(b.dataset.for);b.hidden=!i||!i.value}}
@@ -723,7 +728,7 @@ const simpGet=()=>{try{const p=JSON.parse(localStorage.getItem('jb.simp')||'null
 const ART={'noel-rosa':'noel-rosa-musicas'};
 function songUrl(t,a){const sl=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’`´.,!?]/g,'').replace(/\//g,' ').trim().replace(/\s+/g,'-').replace(/-(?:[ao]-)+/g,'-'),ok=v=>/^[a-z0-9-]+$/.test(v)&&!/-e(-|$)|^(a|os|as)-/.test(v),T1=sl(t||''),A1=sl(a||'');
   return ok(T1)&&ok(A1)?'https://www.cifraclub.com.br/'+(ART[A1]||A1)+'/'+T1+'/':''}
-function simpleUrl(s){const d=songUrl(s.t,s.a),u=d&&d+'simplificada.html';return u?(IOS?u.replace(/^https:/,'x-safari-https:'):u):SEARCH(s.t+' '+(s.a||''),1)}
+function simpleUrl(s){const d=songUrl(s.t,s.a),u=d&&d+'simplificada.html';return u?saf(u):SEARCH(s.t+' '+(s.a||''),1)}
 // Android/desktop: a song from the list opens straight on its page. The search engine sometimes stops on its results page there,
 // and tapping a result can open another app. "Buscar de novo" (again) goes through the search, in case the address was wrong.
 // iPhone keeps the search, tested by the owner.
@@ -735,8 +740,8 @@ function simpleSheet(s,fq){const E=$('sheet');E.dataset.id='';
   E.innerHTML=`<h4>🎸 ${T('Essa música é quase só riff')}</h4><p class="sub">${T('Quer ver se existe uma versão com letra e acordes? É só copiar e voltar.')}</p><button type="button" class="big" id="simG">${T('Abrir versão simplificada')}</button><button type="button" class="cancel" id="simX">${T('Abrir assim mesmo')}</button>`;
   $('simG').onclick=ev=>{ev.stopPropagation();goSimple(s,fq)};$('simX').onclick=ev=>{ev.stopPropagation();s.sv=1;save();closeSheet();if(fq)queueSheet(s.t)};
   E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0}
-function goSimple(s,fq){s.sv=1;save();lastQ=s.t;try{localStorage.setItem('jb.simp',JSON.stringify([Date.now(),s.id,fq?1:0]))}catch(e){}setPend();location.href=simpleUrl(s)}
-function goSearch(q,again){simpClr();lastQ=q;setPend();const u=!again&&directUrl(q)||SEARCH(q);if(IOS)location.href=u;else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
+function goSimple(s,fq){s.sv=1;save();lastQ=s.t;try{localStorage.setItem('jb.simp',JSON.stringify([Date.now(),s.id,fq?1:0]))}catch(e){}setPend();IAB?leave(simpleUrl(s)):location.href=simpleUrl(s)}
+function goSearch(q,again){simpClr();lastQ=q;setPend();const u=!again&&directUrl(q)||SEARCH(q);leave(u)}
 // ── Several songs: a list of names, one search at a time (v87) ──
 // The person pastes names; each one goes through the same path (search → copy → back). After a song is saved the sheet
 // with the next name comes up instead of the song. Kept in localStorage 'jb.fila' as {l:names, i:position}; nothing is fetched.
@@ -755,7 +760,7 @@ function queueEdit(){const E=$('sheet');E.dataset.id='';
   $('fqG').onclick=ev=>{ev.stopPropagation();const l=fParse($('fqT').value);if(!l.length){if(FQ){FQ=null;fSave();closeSheet()}else toast(T('Escreva pelo menos uma música.'));return}
     const have=l.filter(fHave);FQ={l:l.filter(n=>!have.includes(n)),i:0};fSave();sugLoad();document.activeElement&&document.activeElement.blur();queueSheet('',have)};
   E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0;$('fqT').focus()}
-function queueSheet(ok,have){const E=$('sheet');E.dataset.id='';while(FQ&&fHave(fCur())){FQ.i++;fSave()}
+function queueSheet(ok,have){if(IAB)clrPend();const E=$('sheet');E.dataset.id='';while(FQ&&fHave(fCur())){FQ.i++;fSave()}
   const hv=have&&have.length?`<p class="sub">✓ ${T('Já na biblioteca')}: ${esc(have.join(', '))}</p>`:'',okl=ok?`<p class="sub fqk">✓ ${esc(ok)}</p>`:'';
   if(!FQ){E.innerHTML=`<h4>🎸 ${T('Lista completa!')}</h4>${hv}<button type="button" class="big" id="fqE">${T('Biblioteca')}</button>`;$('fqE').onclick=ev=>{ev.stopPropagation();closeSheet();lib();if(VIEW!=='vLib')show('vLib')}}
   else{E.innerHTML=`${okl}<h4 class="fqn">${esc(fCur())}</h4><p class="sub">${FQ.i+1} ${T('de')} ${FQ.l.length}</p><div class="fqb"><i style="width:${Math.round(FQ.i/FQ.l.length*100)}%"></i></div>${hv}<button type="button" class="big" id="fqG">${T('Buscar')}</button><div class="fq2"><button type="button" id="fqS">${T('Pular')}</button><button type="button" id="fqL">${T('Editar lista')}</button></div><button type="button" class="cancel" data-a="x">${T('Fechar')}</button>`;
@@ -806,7 +811,7 @@ function trimPage(v){const L=String(v).replace(/\r/g,'').split('\n');if(L.length
   let t='',ar='';for(let i=Math.max(0,a-80);i<a;i++){const m=Z(i).trim().match(/^(.{2,60}?)\s+(?:chords|tabs?|cifra|acordes|ukulele chords)\s+(?:by|de|por|-)\s+(.{2,50})$/i);if(m){t=m[1];ar=m[2]}}
   return{t,a:ar,x}}
 function looksCifra(v){return chordCount(v)>=2||(BRS&&!!parseClip(v).t&&sheetFit(parseClip(v).x).bare)}
-function takeText(v,force){v=(v||'').trim();
+function takeText(v,force){if(IAB)clrPend();v=(v||'').trim();
   if(!v){toast(T('Nada para colar. Copie uma cifra primeiro.'));return}
   if(/^https?:\/\/\S+$/.test(v)){toast(BRS?T('Isso é só o link. Na página da cifra, segure o dedo na letra e toque em Copiar toda a cifra.'):T('Isso é um link. Abra a página no navegador e use Copiar cifra.'));return}
   if(/^javascript:|querySelector|=>\s*[({]|completion\(/.test(v)){toast(T('Isso é código, não uma cifra. Copie a cifra na página da música.'));return}
@@ -1006,7 +1011,8 @@ function askName(r,sub){const E=$('sheet');E.dataset.id='';
   E.innerHTML=`<h4>${T('Qual é a música?')}</h4><p class="sub">${sub||T('A cifra foi colada. Só falta o nome.')}</p><form id="nmf" class="nmf"><input id="nmT" placeholder="${esc(T('Nome da música'))}" autocomplete="off"><input id="nmA" placeholder="${esc(T('Artista (opcional)'))}" autocomplete="off"><button type="submit" class="big">🎸 ${T('Abrir música')}</button></form><button type="button" class="cancel" data-a="x">${T('Cancelar')}</button>`;
   E.hidden=false;$('sheetBg').hidden=false;
   $('nmf').onsubmit=e=>{e.preventDefault();addSong({t:$('nmT').value.trim(),a:$('nmA').value.trim(),x:r.x,ph:!!sub})};{const Q=lastQ.split(' · ');$('nmT').value=r.t||Q[0]||'';$('nmA').value=r.a||(r.t?'':Q[1]||'')}if(!r.t)setTimeout(()=>$('nmT').focus(),250)}
-function quickPaste(){const E=$('sheet'),q=lastQ,sp=simpGet();E.dataset.id='';
+function quickPaste(){const E=$('sheet'),q=lastQ,sp=simpGet();if(IAB)try{localStorage.setItem('jb.pend',JSON.stringify([Date.now(),q]))}catch(e){} // kept until pasted or cancelled: iOS may restart the app
+  E.dataset.id='';
   if(sp){E.innerHTML=`<h4>🎸 ${esc(sp.t)}</h4><button type="button" class="big" data-a="paste">📋 ${T('Colar versão simplificada')}</button><div id="pst" hidden></div><button type="button" class="cancel" id="spO">${T('Ficar com a que já tenho')}</button>`;
     $('spO').onclick=ev=>{ev.stopPropagation();const sq=simpQ();simpClr();simpEnd(sp,sq)};E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0;return}
   E.innerHTML=`<h4>🎸 ${q?esc(q):T('Nova música')}</h4><button type="button" class="big" data-a="paste">📋 ${T('Colar cifra')}</button><div id="pst" hidden></div>${IOS?'':`<p class="sub">${T('Toque em <b>Permitir</b>: na próxima vez, a cifra entra sozinha.')}</p>`}${q?`<button type="button" class="big sec" id="qpR">↻ ${T('Buscar de novo')}</button>`:''}<button type="button" class="cancel" data-a="x">${T('Cancelar')}</button>`;
@@ -1349,7 +1355,7 @@ function pickSheet(t,O,now,fn){const E=$('sheet');E.dataset.id='';E.innerHTML=`<
 function setLang(v){const old=LG;S.lang=v;save();LG=v;htmlLang();BRS=isBRS();SG=SGp=null;i18nDom(old);setVals();document.querySelector('.instapp').textContent='📲 '+T('Instalar o app');const y=scrollY;lib();scrollTo(0,y)}
 function support(){const E=$('sheet'),kf=c=>`<a class="${c}" href="https://ko-fi.com/cosmiccapivara" target="_blank" rel="noopener">☕ ${T('Apoiar no Ko-fi')}</a>`;
   E.innerHTML=`<h4>${T('Apoie o desenvolvedor')}</h4><p class="sub">${T('O Jambook é gratuito e sem anúncios. Se ele te ajuda, um café ajuda a mantê-lo vivo.')}</p>${BRS?`<button type="button" class="big" data-a="pix">${T('Copiar código Pix')}</button><p class="sub">${T('Copie o código e cole no app do banco, em Pix.')}</p><div class="pix">${PIXSVG}</div>${kf('kofi sec')}`:kf('kofi')}<p class="sup" style="text-align:center">${T('Feito por')} <a class="cc" href="https://cosmic-capivara.pages.dev/" target="_blank" rel="noopener">Cosmic Capivara</a></p><button type="button" class="cancel" data-a="x">${T('Fechar')}</button>`;E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0}
-const VERS='88'; // not shown in the app (owner's rule); goes with the feedback
+const VERS='89'; // not shown in the app (owner's rule); goes with the feedback
 const FBURL=(/pages\.dev$|^localhost$|^127\./.test(location.hostname)?'':'https://jambook.pages.dev')+'/api/feedback';
 const FLG={};const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||FLG[k];localStorage.setItem(k,v)}catch(e){}FLG[k]=v};
 function feedback(o){o=o||{};const so=o.song,E=$('sheet');E.dataset.id='';let k=so?'cifra':'ideia';

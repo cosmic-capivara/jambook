@@ -196,4 +196,9 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - **Segundo vídeo do dono (v88)**: na busca de Nova música, com o teclado aberto, a caixa subia e sumia → no máximo 4 sugestões, `#srch` preso no topo, dica e "Fechar" escondidos enquanto há sugestões, e `kbFit()` limita a altura à parte visível mesmo quando o iPhone empurra a página.
 - **Cifra cortada pela metade** (música com tablaturas longas entre as partes cantadas): `trimPage()` achava que era página inteira copiada. Agora tablatura, acorde, seção, "(2x)", "P.M." e "(Guitarra 1)" não contam como distância nem como lixo (`mus()`), nem as marcas de execução escritas em cima da tablatura (`TKM`: "T T T T", "H P", "~~~"), que também saem da tela; seção que só tinha tablatura some junto, e texto que começa em "Tom:" ou "[Seção]" nunca perde o começo.
 - Cartão da música: canto 16, igual ao `.it` que o recorta (com 12 a linha sumia na quina); sem borda no tema escuro, como o dono prefere.
-- **Abas acumuladas no Safari** (app instalado no iPhone): cada busca abre uma aba, porque o app chama o Safari por `x-safari-https:` e o iOS não deixa reaproveitar nem fechar. Dentro do Safari a busca usa a mesma aba. Ideia ainda não testada: abrir o site numa janela por cima do app. Só mudar depois de testar num iPhone.
+- **Abas acumuladas no Safari** (app instalado no iPhone): cada busca por `x-safari-https:` deixava uma aba. Ver v89.
+
+## v89 (teste): busca numa janela por cima do app instalado no iPhone
+- Só no app instalado no iPhone (`IAB`): endereço `https:` comum em janela nova (`leave()`), que o iOS abre por cima do app e some ao fechar. No Safari continua `x-safari-https:` (mesma aba); Android e computador não mudam.
+- O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
+- **Não publicar sem o dono testar com o app instalado num iPhone**: os testes só simulam a janela. Se falhar, `IAB=false` volta ao comportamento da v88.
