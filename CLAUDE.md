@@ -62,7 +62,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
   - Auto-scroll, transpose (±½), A−/A+, chords on/off. Auto-scroll stops by itself when the last lyric line is above the bottom bar (`songEnd()`; the bar is `position:fixed`, so check `getClientRects()`, not `offsetParent`) or when scrolling stops moving.
   - Inside a setlist there is a prev/next strip and a big "Próxima música" at the end.
 - **Other sheets**:
-  - `onboarding()`: the 4-card first-run tour; replay with Ajustes → "Apresentação do app" or `/?tour`.
+  - `onboarding()`: the 4-card tour (since v87 it no longer opens by itself); open with Ajustes → "Apresentação do app" or `/?tour`.
   - `instSheet()`: install guide per platform, step by step with `steps()`; Android shows "Instalar agora" when the browser offers it.
   - `outSheet()`: "open in browser" for Instagram/Facebook in-app browsers.
   - `feedback()`: feedback form → `/api/feedback`.
@@ -100,6 +100,7 @@ Run `tests/run_tests.sh` before every push. It serves the repo on :8765 and runs
 - `test_v83.py`: capa, fim da lista, backup nos Ajustes, velocidade fixa, sons/volume do metrônomo, toque ao rolar, afinador corda após corda. Roda também `tuner_flow.js` (node: seis cordas seguidas sem abafar, tarraxa girando, fala).
 - `test_v86.py`: cifra antiga sem acordes (letra + recados + tablatura quebrada pela tela do celular), letra pura com seção no meio.
 - Rode com `TZ=UTC` se a máquina estiver em fuso brasileiro: `BRS` olha o fuso, e os testes em inglês falham.
+- `test_v87.py`: exemplo na primeira vez, convite para instalar, Pix, lista de músicas, arquivos .txt/ChordPro. `SHOTS=pasta` salva as telas.
 - `test_sug.py`: song suggestions (ranking, tap, library box, keyboard, list unavailable) and the format of `songs.txt`.
 
 All song text in the tests is invented. Keep it that way: no real lyrics in this public repo.
@@ -175,3 +176,11 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - `plainSheet(x,título)` só roda quando não há linha de acorde (a linha "Tom:" não conta). Cifra com acordes não passa por ela. Ela: junta linhas quebradas pela tela do celular (linha original começa com U+200B, continuação não); tira cabeçalho de e-mail, comentário com `#` e o que vem antes do título em maiúsculas; cola as duas metades da tablatura (separadas por uma linha com um só espaço); tira recados em volta da tablatura, mas nunca uma estrofe (4+ linhas curtas).
 - `#song.pl` (sem acorde sobre a letra) = linhas juntas e respiro entre as estrofes.
 - Acordes citados no recado ("over Dm and C chords") aparecem no topo, em "Acordes". O app não inventa onde cada acorde entra.
+
+## v87 (dez/2026, a partir do feedback de usuários; em teste com o dono)
+- **Primeira vez**: Começar abre direto a cifra de exemplo (`exemplo`), que termina no botão "+ Adicionar uma música" (`#exAdd`). A apresentação não abre mais sozinha (fica em Dúvidas e Ajustes). Quem já tem músicas cai na Biblioteca.
+- **Instalar**: o guia não abre mais sozinho. Depois da primeira música salva, a Biblioteca mostra um convite (`nudge`, `w='inst'`), uma vez só (`jb.inst`), e nunca no app instalado. Dentro do Instagram e parecidos, o aviso "Abra no navegador" continua aparecendo logo no começo, porque ali as músicas se perderiam.
+- **Apoio**: no Brasil (`BRS`) o Pix vem primeiro (botão de copiar, depois o QR) e o Ko-fi embaixo, discreto (um usuário teve receio do Ko-fi). Fora do Brasil, só Ko-fi.
+- **Várias músicas** (`FQ`, `jb.fila` = `{l:nomes, i:posição}`): botão no addSheet. A pessoa cola uma lista de nomes; cada um segue o caminho normal (buscar, copiar, voltar) e, ao salvar, aparece o próximo em vez de abrir a música. Continua de onde parou. `fParse()` tira numeração, marcadores e repetidas; `fHave()` pula o que já está na biblioteca. `fOn()` só vale quando a busca atual (`lastQ`) é a da lista. Nessa hora não aparece a pergunta da versão simplificada. O app não busca nada sozinho: quem abre o site e copia é a pessoa.
+- **Nome sem perguntar**: na volta de uma busca (`BK`) da lista ou de uma sugestão ("Título · Artista"), a cifra copiada sem nome usa o nome buscado. Busca digitada livremente ainda pergunta.
+- **Arquivos de texto** (`textSongs()`): .txt e ChordPro (.cho, .chopro, .chordpro, .crd, .pro) entram junto com PDF e foto, vários de uma vez; um arquivo pode ter várias músicas (`{new_song}`, outro `{title}`). `proSongs()` põe o acorde sobre a sílaba. Arquivo sem acordes é recusado. ChordPro colado também funciona. Falta conferir se o iPhone deixa escolher as extensões do ChordPro.
