@@ -17,9 +17,11 @@ GOOD = 'Tom: G\n\n[Verso]\n' + ''.join(f'G          C\n   Linha inventada {i}\nD
 N = lambda t, a, x: f'{t}\n{a}\n\n{x}'
 def tab(): return '   Bm              G7M\n' + ''.join(f'{s}|' + ('----4----0---------4----0----' if s == 'D' else '-' * 29) + '\n' for s in S6) + '\n'
 def verse(w, n=6): return ''.join(f'Bm               G7M\n   {w} linha cantada {i}\n' for i in range(n)) + '\n'
+# tapping marks written over the tab, as in the owner's video: they stayed on the screen without their tab
+TAP = ''.join(m + '\n' + ''.join(f'{s}|' + ('--7p0h3--7p0h3--' if s == 'G' else '-' * 16) + '\n' for s in S6) + '\n' for m in ('   T      T    T      T', '  |T      T', '   T      T', '   H P    ~~~    tr'))
 # a riff song in the site's own format: long tabs between the sung parts, marks that look like page junk
 LONG = ('Tom: Bm\n\n[Intro]\n\n[Tab - Intro]\n\n(Guitarra 1)\n\nParte 1\n' + tab() * 4 + 'Parte 2 de 4\n(Guitarra 2)\n(2x)\n' + tab() * 4 + '[Primeira Parte]\n\n' + verse('Primeira') + '[Refrão]\n\n' + verse('Coro', 3)
-  + '[Tab - Solo 1]\n\n(Guitarra 1)\nParte 1 de 2\n' + tab() * 4 + '(2x)\n' + tab() * 5 + '[Segunda Parte]\n\n' + verse('Segunda', 8) + '[Tab - Solo 2]\n\n(Guitarra 2)\nP.M.- - - -|\n' + tab() * 5 + '(4x)\n' + tab() * 5 + '[Terceira Parte]\n\n' + verse('Terceira', 4) + '[Final]\n\n( Bm  G7M  D/A )\n')
+  + '[Tab - Solo 1]\n\n(Guitarra 1)\nParte 1 de 2\n' + tab() * 4 + '(2x)\n' + tab() * 5 + '[Segunda Parte]\n\n' + verse('Segunda', 8) + '[Tab - Solo 2]\n\n(Guitarra 2)\nP.M.- - - -|\n' + tab() * 5 + '(4x)\n' + tab() * 5 + '[Terceira Parte]\n\n' + verse('Terceira', 4) + '[Ponte]\n\n' + TAP * 2 + '[Refrão]\n\n' + verse('Ultimo coro', 2) + '[Solo]\n\n' + TAP * 4 + '[Final]\n\n( Bm  G7M  D/A )\n')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     def page(ua=IOS, theme='dark', w=390, locale='pt-BR'):
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     ok('song card: its corners match the frame that clips it', pg.evaluate("getComputedStyle(document.querySelector('.it')).borderRadius===getComputedStyle(document.querySelector('.it button[data-id]')).borderRadius"))
     pg.evaluate('t=>takeText(t)', N('Noite Comprida', 'Banda', LONG)); pg.wait_for_timeout(600); x = pg.inner_text('#song')
     ok('riff song with long tabs: every sung part is there', all(w in x for w in ('Primeira Parte', 'Segunda Parte', 'Terceira Parte', 'Refrão', 'Final')) and x.count('cantada') + x.count('tada') >= 21 and x.index('Primeira Parte') < x.index('Segunda Parte'))
-    ok('and no leftovers from the tabs', 'Guitarra' not in x and 'P.M' not in x and '--' not in x)
+    L_ = [l.strip() for l in x.split('\n') if l.strip()]; ok('and no leftovers from the tabs', not any(l.replace('|', '').replace(' ', '') in ('T', 'TT', 'TTTT', 'HP~~~tr') for l in L_)); ok('a section left with nothing goes too, the ones around stay', 'Ponte' not in x and 'Solo' not in x and 'Ultimo coro' in x and 'Final' in x); ok('and no names of the instruments', 'Guitarra' not in x and 'P.M' not in x and '--' not in x)
     # the same song inside a page copied whole: the page goes, the song stays
     page_ = 'Entrar\nCadastrar\nBuscar\nMais tocadas\nVideoaulas\nNoite Comprida\nBanda\n\n' + LONG + '\n' + 'Comentários\nVer mais\nMais tocadas\n1.234 exibições\nCompartilhar\nImprimir\nTermos de uso\n© 2024 Site\n'
     y = pg.evaluate("t=>{takeText(t);return 1}", page_); pg.wait_for_timeout(500)

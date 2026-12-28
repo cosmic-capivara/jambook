@@ -416,8 +416,10 @@ const isPM=s=>/^((h\.\s?a|n\.\s?h|p\.\s?h|a\.\s?h)\.[\s.~\-]*)+$/i.test(s.trim()
 const RPT='(?:\\d+\\s*x|x\\s*\\d+|\\d+\\s*(?:vezes|times|veces)|bis)',HDR1=new RegExp('^\\s*\\[([^\\]]+)\\]\\s*:?\\s*\\(?\\s*('+RPT+')\\s*\\)?\\s*:?\\s*$','i'),
   HDR2=new RegExp('^\\s*\\(?((?:intro|introdu[cç][aã]o|verse|verso|chorus|coro|refr[aã]o|bridge|ponte|solo|outro|final|pre-?chorus|pr[eé]-?refr[aã]o|interlude|interl[uú]dio|instrumental|riff|lick|parte|base|dedilhado)\\s*\\d*)\\)?\\s*:?\\s*\\(\\s*(?:('+RPT+')|[^()]*[a-zà-ÿ]{3}[^()]*)\\s*\\)\\s*:?\\s*$','i');
 const secLine=l=>{let m=l.match(HDR1);if(m&&!isChordLine(cl(m[1])))return '['+m[1].trim()+' ('+m[2].replace(/\s+/g,' ').trim()+')]';m=l.match(HDR2);if(m)return '['+m[1].trim()+(m[2]?' ('+m[2].replace(/\s+/g,' ').trim()+')':'')+']';return l};
+// playing marks written over a tab (T T = tapping, H P, ~~~, tr)
+const TKM=/^(?:[|\s]*(?:T|H|P|PH|NH|TH|tr|sl\.?|½|~+|\^)(?![\wà-ÿ]))+[|\s]*$/;
 const junk=l=>{const s=l.trim();if(!s)return false;
-  if(/^\((guitarra|guitar|viol[aã]o|baixo|bass)s?\s*\d*\)$/i.test(s)||isPM(s)||/^\(?n\.?\s?c\.?\)?$/i.test(s)||/^(obs|observa[cç][aã]o|observa[cç][oõ]es|nota do autor)\s*\.?\s*:/i.test(s))return true;
+  if(/^\((guitarra|guitar|viol[aã]o|baixo|bass)s?\s*\d*\)$/i.test(s)||TKM.test(s)||isPM(s)||/^\(?n\.?\s?c\.?\)?$/i.test(s)||/^(obs|observa[cç][aã]o|observa[cç][oõ]es|nota do autor)\s*\.?\s*:/i.test(s))return true;
   {const w=s.split(/\s+/),UW=new Set('imprimir print baixar download compartilhar share comentar comentários comentarios comments comment favoritar favoritos favorite favorites salvar save denunciar report corrigir correct avalie rate rating avaliação avaliacao seguir follow inscrever subscribe playlist youtube spotify deezer login entrar cadastrar ver mais see more show mostrar related relacionadas relacionados tocadas acessadas top songs versions versões versoes outras simplificada simplified ukulele bass baixo bateria drums tab tabs chords cifra cifras letra letras lyrics videoaula videoaulas video vídeo aula aulas lesson lessons pro premium anúncio anuncio publicidade advertisement sponsored patrocinado shop shopping shipping store buy sale deal deals discount trial start learn fun way app apps install upgrade unlock subscription assine assinatura compre loja oferta desconto grátis gratis teste frete guitars lessons remove ad ads pdf mp3 midi gp gp5 guitar piano autoscroll speed transpose create correction edit please rate rates welcome offer try now off free get effects strumming pattern main backing track official version check out songbooks courses articles forums publish search en pt by de da do the of and e x'.split(' '));
    if(w.length<=6&&w.every(x=>UW.has(x.toLowerCase().replace(/[^a-zà-ÿ]/g,''))||/^[\d.,()%+|·•-]+$/.test(x))&&!isChordLine(cl(s)))return true;
    if(/^(tom|key|tonalidade|tono|tonalit[eé]|capo|capotraste|cejilla|sem capotraste|no capo|tempo|bpm|time signature|compasso|f[oó]rmula de compasso|level|n[ií]vel|views?|visualiza[cç][oõ]es|exibi[cç][oõ]es|last (update|edit)|[uú]ltima (atualiza|edi)|atualizad|updated|uploaded|enviad[ao] por|editado|edited|added|adicionad)\b[^a-z]{0,3}.*$/i.test(s)&&(s.includes(':')||/^(capo|capotraste|cejilla|sem capotraste|no capo|views?|visualiza|last|[uú]ltima|atualiza|updated|uploaded|enviad|editado|edited)/i.test(s))&&w.length<=10)return true;
@@ -787,14 +789,14 @@ function trimPage(v){const L=String(v).replace(/\r/g,'').split('\n');if(L.length
   const P=[];for(let i=0;i<L.length-1;i++)if(isC(i)&&isLyr(i+1))P.push(i);if(P.length<3)return null;
   const CL=[];let cur=[P[0]];for(let k=1;k<=P.length;k++){if(k<P.length&&P[k]-P[k-1]<=10)cur.push(P[k]);else{CL.push(cur);cur=[P[k]]}}
   // long tabs between the sung parts are music, not page junk; only other text counts as distance (v88: half of a riff song was cut)
-  const mus=i=>{const z=Z(i).trim();return !z||isTab(L[i])||isC(i)||hdr(z)||SEC.test(z)||isPM(z)||/^\(?\s*(\d+\s*x|x\s*\d+|bis)\s*\)?$/i.test(z)||/^\(?(parte|part|guitarra|guitar|viol[aã]o|baixo|bass|riff|solo)\b.{0,24}$/i.test(z)},far=(i,j)=>{let n=0;for(let k=i+1;k<j;k++)if(!mus(k))n++;return n},near=(p,q)=>q-p<=40||far(p+1,q)<=8;
+  const mus=i=>{const z=Z(i).trim();return !z||isTab(L[i])||isC(i)||hdr(z)||SEC.test(z)||isPM(z)||TKM.test(z)||/^\(?\s*(\d+\s*x|x\s*\d+|bis)\s*\)?$/i.test(z)||/^\(?(parte|part|guitarra|guitar|viol[aã]o|baixo|bass|riff|solo)\b.{0,24}$/i.test(z)},far=(i,j)=>{let n=0;for(let k=i+1;k<j;k++)if(!mus(k))n++;return n},near=(p,q)=>q-p<=40||far(p+1,q)<=8;
   const top0=L.findIndex(l=>ZW(l).trim()),own=/^(tom|key|tono|capo|afina|tuning)\b|^\[[^\]]+\]/i.test(Z(top0).trim()); // the site's own copy starts at the song
   let bi=0;CL.forEach((c,i)=>{if(c.length>CL[bi].length)bi=i});if(CL[bi].length<3)return null;let s0=bi,t0=bi;
   while(s0>0&&CL[s0-1].length>=2&&near(CL[s0-1][CL[s0-1].length-1],CL[s0][0]))s0--;while(t0<CL.length-1&&CL[t0+1].length>=2&&near(CL[t0][CL[t0].length-1],CL[t0+1][0]))t0++;
   let a=CL[s0][0],e=CL[t0][CL[t0].length-1]+1;
   for(let j=0;j<10&&a>0;j++){const i=a-1,z=Z(i).trim();if(!z||isC(i)||hdr(z)||SEC.test(z)||/^\[[^\]]+\]/.test(z))a--;else break}
   if(own)a=top0;while(a<e&&!Z(a).trim())a++;
-  for(let j=0;j<400&&e+1<L.length;j++){const i=e+1,z=Z(i).trim();if(!z){if(!Z(i+1).trim())break;e++;continue}
+  for(let j=0;j<400&&e+1<L.length;j++){const i=e+1,z=Z(i).trim();if(!z){if(!Z(i+1).trim()&&!own)break;e++;continue}if(own&&mus(i)){e++;continue}
     if(junk(z)||(!isC(i)&&!isLyr(i)&&!hdr(z)&&!SEC.test(z)))break;
     if(isC(i)&&!isLyr(i+1)&&cl(z).trim().split(/\s+/).length<=1&&isC(i+1)&&!isLyr(i+2))break;e++}
   if(L.length-(e-a+1)<L.length*.15)return null;
