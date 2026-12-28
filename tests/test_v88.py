@@ -15,6 +15,11 @@ MORE = wide(lambda s: ('7' if s == 'A' else '-') + '-' * 16 + '  ')             
 TAB = 'Tom: C\n\nIntro\n' + A + ' \n' + REST + '\n \nVerso 1\n' + A + ' \n' + MORE + '\n \nSolo\n' + A
 GOOD = 'Tom: G\n\n[Verso]\n' + ''.join(f'G          C\n   Linha inventada {i}\nD          G\n   Outra linha {i}\n' for i in range(5))
 N = lambda t, a, x: f'{t}\n{a}\n\n{x}'
+def tab(): return '   Bm              G7M\n' + ''.join(f'{s}|' + ('----4----0---------4----0----' if s == 'D' else '-' * 29) + '\n' for s in S6) + '\n'
+def verse(w, n=6): return ''.join(f'Bm               G7M\n   {w} linha cantada {i}\n' for i in range(n)) + '\n'
+# a riff song in the site's own format: long tabs between the sung parts, marks that look like page junk
+LONG = ('Tom: Bm\n\n[Intro]\n\n[Tab - Intro]\n\n(Guitarra 1)\n\nParte 1\n' + tab() * 4 + 'Parte 2 de 4\n(Guitarra 2)\n(2x)\n' + tab() * 4 + '[Primeira Parte]\n\n' + verse('Primeira') + '[Refrão]\n\n' + verse('Coro', 3)
+  + '[Tab - Solo 1]\n\n(Guitarra 1)\nParte 1 de 2\n' + tab() * 4 + '(2x)\n' + tab() * 5 + '[Segunda Parte]\n\n' + verse('Segunda', 8) + '[Tab - Solo 2]\n\n(Guitarra 2)\nP.M.- - - -|\n' + tab() * 5 + '(4x)\n' + tab() * 5 + '[Terceira Parte]\n\n' + verse('Terceira', 4) + '[Final]\n\n( Bm  G7M  D/A )\n')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     def page(ua=IOS, theme='dark', w=390, locale='pt-BR'):
@@ -68,4 +73,27 @@ with sync_playwright() as p:
     pg = page(ua=AND); pg.context.route('**/simplificada.html', lambda r: r.fulfill(body='x', content_type='text/html')); start(); pg.tap('#simG'); pg.wait_for_timeout(700); pg.goto(BASE); pg.wait_for_timeout(1300)
     pg.evaluate('t=>takeText(t)', N('Riacho', 'Trio', GOOD.replace('Outra', 'Certa'))); pg.wait_for_timeout(500); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.t==='Riacho')")
     ok('list: back with the lyrics → replaced and on to the next name', len(so) == 1 and 'Linha inventada' in so[0]['x'] and 'Mar Alto' in pg.inner_text('#sheet') and pg.is_visible('#fqG')); ok('no errors', not pg.errs)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+    c = b.new_context(user_agent=AND, viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo', has_touch=True, is_mobile=True, service_workers='block')
+    c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html')); c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1')")
+    # a phone keyboard: the visible part shrinks and the page is pushed up, as on the iPhone
+    c.add_init_script("{const V=visualViewport;let h=0,o=0;Object.defineProperty(V,'height',{get:()=>h||innerHeight});Object.defineProperty(V,'offsetTop',{get:()=>o});window.kb=(H,O)=>{h=H;o=O;V.dispatchEvent(new Event('resize'))}}")
+    pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(400)
+    for vis, off in ((400, 444), (400, 0), (300, 544)):   # pushed all the way, not pushed, small phone
+        pg.tap('#bNew'); pg.evaluate('([h,o])=>kb(h,o)', [vis, off]); pg.wait_for_timeout(200); pg.fill('#sq', "don't"); pg.wait_for_timeout(700)
+        r = pg.evaluate("(()=>{const q=document.getElementById('srch').getBoundingClientRect(),s=document.getElementById('sheet').getBoundingClientRect(),n=[...document.querySelectorAll('#sgs button')].map(b=>b.getBoundingClientRect().bottom);return{q:q.top,qb:q.bottom,s:s.top,b:s.bottom,n}})()")
+        ok(f'search box stays in view while typing ({vis}/{off})', r['q'] >= off and r['s'] >= off and r['b'] <= off + vis + 1 and 0 < len(r['n']) <= 4 and (vis < 400 or r['n'][-1] <= off + vis))
+        pg.evaluate("document.getElementById('sheet').scrollTop=999"); ok(f'and when the names are scrolled ({vis}/{off})', pg.evaluate("document.getElementById('srch').getBoundingClientRect().top") >= off)
+        if SHOTS and off == 444: pg.screenshot(path=f'{SHOTS}/typing.png')
+        pg.evaluate('kb(0,0)'); pg.fill('#sq', ''); pg.wait_for_timeout(200); ok('without the keyboard the sheet is back to normal', pg.evaluate("document.getElementById('sheet').style.maxHeight+document.getElementById('sheet').style.bottom") == '' and pg.is_visible('#sheet .cancel')); pg.tap('#sheet .cancel')
+    ok('song card: its corners match the frame that clips it', pg.evaluate("getComputedStyle(document.querySelector('.it')).borderRadius===getComputedStyle(document.querySelector('.it button[data-id]')).borderRadius"))
+    pg.evaluate('t=>takeText(t)', N('Noite Comprida', 'Banda', LONG)); pg.wait_for_timeout(600); x = pg.inner_text('#song')
+    ok('riff song with long tabs: every sung part is there', all(w in x for w in ('Primeira Parte', 'Segunda Parte', 'Terceira Parte', 'Refrão', 'Final')) and x.count('cantada') + x.count('tada') >= 21 and x.index('Primeira Parte') < x.index('Segunda Parte'))
+    ok('and no leftovers from the tabs', 'Guitarra' not in x and 'P.M' not in x and '--' not in x)
+    # the same song inside a page copied whole: the page goes, the song stays
+    page_ = 'Entrar\nCadastrar\nBuscar\nMais tocadas\nVideoaulas\nNoite Comprida\nBanda\n\n' + LONG + '\n' + 'Comentários\nVer mais\nMais tocadas\n1.234 exibições\nCompartilhar\nImprimir\nTermos de uso\n© 2024 Site\n'
+    y = pg.evaluate("t=>{takeText(t);return 1}", page_); pg.wait_for_timeout(500)
+    if pg.is_visible('#nmT'): pg.fill('#nmT', 'Outra Noite'); pg.tap('#nmf .big'); pg.wait_for_timeout(500)
+    x = pg.inner_text('#song'); ok('copied as a whole page: same parts, no page text', all(w in x for w in ('Primeira Parte', 'Segunda Parte', 'Terceira Parte')) and not any(w in x for w in ('Cadastrar', 'Mais tocadas', 'Termos', 'Compartilhar'))); ok('no errors (2)', not errs)
 sys.exit(1 if fails else 0)

@@ -25,7 +25,7 @@ with sync_playwright() as p:
     first = lambda q: (pg.fill('#sq', q), pg.wait_for_timeout(120), pg.locator('#sgs button').all_inner_texts())[2]
     J = lambda q: [x.replace('\n', ' · ') for x in first(q)]
     ok('hard as -> Hard as a Rock first', J('Hard as')[0] == 'Hard as a Rock · AC/DC')
-    ok('at most 5', len(J('a')) == 0 and len(J('amor')) == 5 and not pg.is_visible('.alt4'))
+    ok('at most 4 (v88: fits above the keyboard)', len(J('a')) == 0 and len(J('amor')) == 4 and not pg.is_visible('.alt4'))
     ok('no accents needed', J('sera')[0].startswith('Será · ') and J('nao olhe')[0].startswith('Não Olhe pra Trás'))
     ok('artist name lists its songs', all(x.endswith('AC/DC') for x in J('acdc')) and J('ac/dc')[0] == 'Back in Black · AC/DC' and J('paralamas')[0].endswith('Os Paralamas do Sucesso'))
     ok('song + artist together', J('stand by me oasis')[0] == 'Stand by Me · Oasis')
