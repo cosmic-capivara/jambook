@@ -204,3 +204,6 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - O ✕ da janela some ao rolar a página para baixo e volta ao subir (é do iOS). Por isso a dica do app instalado diz "feche no ✕".
 - O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
 - **Testado pelo dono no iPhone com o app instalado (28/12/2026)**: as duas músicas da lista abriram na janela, "Colar cifra" funcionou na volta e nenhuma aba ficou no Safari. Os testes automáticos só simulam a janela: mudança aqui pede novo teste num iPhone. Se falhar, `IAB=false` volta ao comportamento da v88.
+
+## Próxima versão (v90): pedidos do dono ainda por fazer
+- **Aviso por cima do menu da música** (visto no vídeo de 28/12/2026, o dono pediu para arrumar): logo depois de apagar uma música, o aviso "excluída · Desfazer" (`#toast`) fica por cima do botão "Excluir música" do menu ⋯ de outra música (`sheet(id)`). O menu precisa ficar livre **sem perder o "Desfazer"**: a pessoa ainda tem de conseguir voltar atrás depois de fechar o menu. Ver também as outras folhas; `addSheet()` já esconde o aviso ao abrir.
