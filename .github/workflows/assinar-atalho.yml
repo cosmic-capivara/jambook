@@ -1,0 +1,30 @@
+# Teste: assina o atalho "Jambook" num Mac do GitHub e grava o resultado neste branch. Nunca juntar no main.
+name: assinar-atalho
+on:
+  push:
+    branches: [atalho-teste]
+    paths: ['atalho/Jambook-sem-assinatura.shortcut', '.github/workflows/assinar-atalho.yml']
+permissions:
+  contents: write
+jobs:
+  assinar:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assinar
+        run: |
+          {
+            sw_vers
+            plutil -lint atalho/Jambook-sem-assinatura.shortcut
+            cp atalho/Jambook-sem-assinatura.shortcut "$RUNNER_TEMP/Jambook.shortcut"
+            perl -e 'alarm 240; exec @ARGV' shortcuts sign --mode anyone --input "$RUNNER_TEMP/Jambook.shortcut" --output atalho/Jambook.shortcut
+            echo "codigo de saida: $?"
+            ls -l atalho; head -c 4 atalho/Jambook.shortcut
+          } > atalho/resultado.txt 2>&1 || true
+          cat atalho/resultado.txt
+      - name: Gravar
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add atalho && git commit -m "Resultado da assinatura do atalho" && git push
