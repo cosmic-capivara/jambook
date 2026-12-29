@@ -205,7 +205,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
 - **Testado pelo dono no iPhone com o app instalado (28/12/2026)**: as duas músicas da lista abriram na janela, "Colar cifra" funcionou na volta e nenhuma aba ficou no Safari. Os testes automáticos só simulam a janela: mudança aqui pede novo teste num iPhone. Se falhar, `IAB=false` volta ao comportamento da v88.
 
-## v90: menos toques para adicionar uma música (em teste)
+## v90: menos toques para adicionar uma música
 - O dono contou o caminho como nada fácil. Domínio público e cifras copiadas de sites: descartados.
 - **Caixa da biblioteca = caminho curto** (`libGo()`): "Buscar ou adicionar"; toque no nome (ou Buscar do teclado, se nada na biblioteca bate) vai direto para a cifra. Ordenar virou um botão pequeno com ícone (`#sort`, ainda um select).
 - Endereço direto na janela do iPhone leva `#:~:text=Tom%3A`: a página abre já na cifra, sem rolar, e o ✕ não some. Confirmado no iPhone do dono (vídeo de 29/12/2026).
