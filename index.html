@@ -751,7 +751,7 @@ function simpleSheet(s,fq){const E=$('sheet');E.dataset.id='';
   $('simG').onclick=ev=>{ev.stopPropagation();goSimple(s,fq)};$('simX').onclick=ev=>{ev.stopPropagation();s.sv=1;save();closeSheet();if(fq)queueSheet(s.t)};
   E.hidden=false;$('sheetBg').hidden=false;E.scrollTop=0}
 function goSimple(s,fq){s.sv=1;save();lastQ=s.t;try{localStorage.setItem('jb.simp',JSON.stringify([Date.now(),s.id,fq?1:0]))}catch(e){}setPend();IAB?leave(simpleUrl(s)):location.href=simpleUrl(s)}
-function goSearch(q,again){simpClr();lastQ=q;setPend();let u=!again&&directUrl(q);if(u&&IAB)u+='#:~:text=Tom%3A';leave(u||SEARCH(q))} // text fragment: the page opens at the chords, no scrolling, so the ✕ stays in sight
+function goSearch(q,again){simpClr();lastQ=q;setPend();let u=!again&&directUrl(q);if(u&&IAB)u+='#'+(/^v\d+\./.test(location.hostname)?'jb-'+location.hostname.split('.')[0]:'')+':~:text=Tom%3A';leave(u||SEARCH(q))} // text fragment: the page opens at the chords, no scrolling, so the ✕ stays in sight
 // ── Several songs: a list of names, one search at a time (v87) ──
 // The person pastes names; each one goes through the same path (search → copy → back). After a song is saved the sheet
 // with the next name comes up instead of the song. Kept in localStorage 'jb.fila' as {l:names, i:position}; nothing is fetched.
@@ -1243,7 +1243,10 @@ if(/[?&]tour\b/.test(location.search)){ONB=0;history.replaceState(null,'',locati
   if(!seen&&INAPP){try{localStorage.setItem(K,'1')}catch(e){}onCov(()=>setTimeout(()=>{if($('sheet').hidden)instSheet()},1200))}
 })();
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('sx')&&!q.has('su')&&!q.has('st'))return;history.replaceState(null,'',location.pathname);const tx=[q.get('sx'),q.get('st')].filter(Boolean).join('\n');setTimeout(()=>{if(tx&&looksCifra(tx))takeText(tx);else{addSheet();toast(T('Recebi só o link. Na página, copie a cifra e cole aqui.'))}},400)})();
-function rcvHash(){const h=location.hash;if(!h.startsWith('#add='))return;let v='';try{v=decodeURIComponent(h.slice(5))}catch(e){}history.replaceState(null,'',location.pathname+location.search);clrPend();if(v.trim()){covOff();setTimeout(()=>takeText(v),400)}}
+function rcvHash(){const h=location.hash;if(!h.startsWith('#add='))return;let v='';try{v=decodeURIComponent(h.slice(5))}catch(e){}history.replaceState(null,'',location.pathname+location.search);
+  // the app may have been reloaded on the way back: which song was being looked for (list of songs, simplified version)
+  if(!lastQ)try{const p=JSON.parse(localStorage.getItem('jb.pend')||'null');if(p&&Date.now()-p[0]<20*60e3){lastQ=p[1]||'';BK=1}}catch(e){}
+  clrPend();if(v.trim()){covOff();setTimeout(()=>takeText(v),400)}}
 rcvHash();addEventListener('hashchange',rcvHash);
 // TESTE v90, tirar antes de publicar: does the window over the app close by itself, bringing a sheet, when its page goes to an address of the app?
 if(/^v90\./.test(location.hostname)||window.__volta){const b=document.createElement('button');b.type='button';b.id='tVolta';b.className='big';b.textContent='🧪 Teste: volta sozinha';b.onclick=()=>{lastQ='Teste da Volta';setPend();leave('https://volta.jambook.pages.dev/volta.html')};document.querySelector('#vHelp h2').after(b)}

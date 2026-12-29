@@ -36,6 +36,18 @@ with sync_playwright() as p:
     pg.fill('#q', 'yesterday beatles'); pg.wait_for_timeout(300); pg.tap('.sgl button'); closed(pg)
     pg.evaluate("t=>{location.hash='#add='+encodeURIComponent(t)}", 'CNP|Yesterday|The Beatles\n' + cif('', '', 'yes')); pg.wait_for_timeout(900)
     ok('came back by itself: song open, no Colar left', pg.is_visible('#vPlay') and pg.inner_text('#pT') == 'Yesterday' and not pg.is_visible('#sheet') and '#' not in pg.url); vis(pg, True); vis(pg, False); pg.wait_for_timeout(600); ok('and it does not ask again', not pg.is_visible('#sheet'))
+    # the iPhone shortcut: reads the open page and goes back to the app with the sheet
+    code = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'atalho-iphone.md'), encoding='utf-8').read().split('```js\n')[1].split('\n```')[0]
+    def shortcut(body, frag=''):
+        c = b.new_context(user_agent=IOS, service_workers='block'); q = c.new_page(); c.route('**/*', lambda r: r.fulfill(body=body, content_type='text/html; charset=utf-8')); q.goto('https://site.example/x/' + frag)
+        q.on('dialog', lambda d: (q.said.append(d.message), d.dismiss())); q.said = []; q.evaluate("c=>{window.t=1;window.completion=v=>{window.__c=v};const s=document.createElement('script');s.textContent=c;document.body.append(s)}", code); q.wait_for_timeout(500); u = q.url, q.said; c.close(); return u
+    P = '<title>Lua Cheia - Trio - Site</title><h1>Lua Cheia</h1><pre>x</pre><pre>' + cif('', '', 'cheia').strip() + '</pre>'
+    from urllib.parse import unquote
+    u, _ = shortcut(P); ok('shortcut: back to the app with title, artist and sheet', u.startswith('https://jambook.pages.dev/#add=') and unquote(u.split('#add=')[1]).startswith('CNP|Lua Cheia|Trio\nTom: G') and 'Outra linha cheia 5' in unquote(u))
+    ok('shortcut: a test version gets its own back', shortcut(P, '#jb-v90')[0].startswith('https://v90.jambook.pages.dev/#add=')); r = shortcut('<h1>Nada</h1>'); ok('shortcut: page without chords says so', r[0].startswith('https://site.example') and 'Nenhuma cifra' in r[1][0])
+    # in the middle of a list, with the app reloaded on the way back
+    g = page(); g.tap('#bNew'); g.tap('.many'); g.fill('#fqT', 'Lua Cheia\nOne - Metallica'); g.tap('#fqG'); g.wait_for_timeout(200); g.tap('#fqG'); closed(g)
+    g.goto('about:blank'); g.errs.clear(); g.goto(BASE + '#add=' + u.split('#add=')[1]); g.wait_for_timeout(1500); ok('list: saved and on to the next one, even after a reload', lib(g) == ['Lua Cheia'] and g.is_visible('#fqG') and 'One' in g.inner_text('#sheet') and '2 de 2' in g.inner_text('#sheet')); ok(f'list: no errors {g.errs}', not g.errs)
     # undo notice and the song menu
     pg.tap('#bLib'); pg.wait_for_timeout(300); more = lambda t: (pg.locator('.it', has_text=t).locator('.more').tap(), pg.wait_for_timeout(300))
     more('Wonderwall'); pg.tap('#sheet [data-a=del]'); pg.wait_for_timeout(200); ok('deleted, with undo', pg.is_visible('#toast button')); more('Yesterday'); ok('the menu is not covered', not pg.is_visible('#toast'))
