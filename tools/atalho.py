@@ -1,13 +1,13 @@
 # Builds the "Jambook" iPhone shortcut from docs/atalho-iphone.md, has it signed (sign.shortcuty.app: free, no account, gets only the
 # shortcut) and checks that what came back is the same shortcut, with a certificate chain that ends at Apple's root.
 # Usage: python3 tools/atalho.py [v91 …]   official file, plus one for each test address. Needs: pip install pyliblzfse cryptography
-import json, os, plistlib, re, struct, sys, urllib.request
+import json, os, plistlib, re, struct, subprocess, sys
 import liblzfse
 from cryptography import x509
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); HOST = "'https://jambook.pages.dev/#add='"
 code = re.search(r'```js\n(.*?)\n```', open(os.path.join(R, 'docs/atalho-iphone.md'), encoding='utf-8').read(), re.S).group(1); assert code.count(HOST) == 1
 def wf(js): return {'WFWorkflowMinimumClientVersion': 900, 'WFWorkflowMinimumClientVersionString': '900', 'WFWorkflowClientVersion': '2302.0.4', 'WFWorkflowHasShortcutInputVariables': True,
-    'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 59770}, 'WFWorkflowImportQuestions': [], 'WFWorkflowTypes': ['ActionExtension'], 'WFQuickActionSurfaces': [],
+    'WFWorkflowIcon': {'WFWorkflowIconStartColor': 4282601983, 'WFWorkflowIconGlyphNumber': 59790}, 'WFWorkflowImportQuestions': [], 'WFWorkflowTypes': ['ActionExtension'], 'WFQuickActionSurfaces': [],
     'WFWorkflowInputContentItemClasses': ['WFSafariWebPageContentItem'], 'WFWorkflowOutputContentItemClasses': [], 'WFWorkflowHasOutputFallback': False,
     'WFWorkflowActions': [{'WFWorkflowActionIdentifier': 'is.workflow.actions.runjavascriptonwebpage', 'WFWorkflowActionParameters': {'WFJavaScript': js, 'WFInput': {'Value': {'Type': 'ExtensionInput'}, 'WFSerializationType': 'WFTextTokenAttachment'}}}]}
 def unpack(b):  # Apple Encrypted Archive, signed only: auth data, then an LZFSE archive with Shortcut.wflow
@@ -32,6 +32,6 @@ if __name__ == '__main__':
     for v in [''] + [a for a in sys.argv[1:] if re.fullmatch(r'v\d+', a)]:
         n = 'Jambook' + (v and '-' + v); f = os.path.join(R, 'api', n + '.shortcut'); w = wf(code.replace(HOST, HOST.replace('//', '//' + v + '.')) if v else code)
         if not only:
-            q = urllib.request.Request('https://sign.shortcuty.app/sign', json.dumps({'shortcutName': n, 'shortcut': plistlib.dumps(w).decode()}).encode(), {'Content-Type': 'application/json', 'User-Agent': 'curl/8'})
-            b = urllib.request.urlopen(q, timeout=60).read(); check(b, w); open(f, 'wb').write(b)
+            b = subprocess.run(['curl', '-sS', '--fail-with-body', '-m', '60', '-H', 'Content-Type: application/json', '--data-binary', '@-', 'https://sign.shortcuty.app/sign'], input=json.dumps({'shortcutName': n, 'shortcut': plistlib.dumps(w).decode()}).encode(), stdout=subprocess.PIPE).stdout
+            check(b, w); open(f, 'wb').write(b)
         check(open(f, 'rb').read(), w); print('OK', n)
