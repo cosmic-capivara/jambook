@@ -94,7 +94,7 @@ with sync_playwright() as p:
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, 'so um recado, sem acorde nenhum por aqui'); ok('no chords copied: Colar again, still on the same song', 'Asa Dois' in sheet(pg) and pg.is_visible('[data-a=paste]') and len(lib(pg)) == 1)
     # one search picked from the suggestions: untitled sheet needs no name
     pg = page(songs=[]); pg.evaluate("goSearch('Asa Um · Trio Inventado')"); pg.wait_for_timeout(300); trip(pg, BODY); ok('picked song + untitled sheet: opens with the name', pg.is_visible('#play') and lib(pg) == [['Asa Um', 'Trio Inventado']])
-    pg = page(songs=[]); pg.evaluate("goSearch('asa um')"); pg.wait_for_timeout(300); trip(pg, BODY); ok('typed freely: keeps the typed name', lib(pg) == [['Asa um', '']] and pg.is_visible('#play'))
+    pg = page(songs=[]); pg.evaluate("goSearch('asa um')"); pg.wait_for_timeout(300); trip(pg, BODY); ok('typed freely: still asks, prefilled', pg.input_value('#nmT') == 'asa um')
 
     # text files
     d = tempfile.mkdtemp()

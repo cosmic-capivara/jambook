@@ -34,12 +34,12 @@ with sync_playwright() as p:
     ok('and pend saved', pg.evaluate("!!localStorage.getItem('jb.pend')"))
     # the app gets reloaded while the user is in the browser -> still asks for the paste
     pg.reload(); pg.wait_for_timeout(1200)
-    ok('and reload -> back on the song that was searched', pg.is_visible('#lkO') and 'Noite de viola' in pg.inner_text('#pT') and pg.locator('#lkR').count() == 1 and not pg.is_visible('#sheet'))
-    ok('and prompt -> one-tap paste button', pg.is_visible('#lkP') and pg.locator('#pst:visible').count() == 0)
+    ok('and reload -> back sheet named after the search', pg.is_visible('#sheet') and 'noite de viola' in pg.inner_text('#sheet h4') and pg.locator('#qpR').count() == 1)
+    ok('and prompt -> one-tap paste button + Permitir hint', pg.is_visible('#sheet button[data-a=paste]') and 'Permitir' in pg.inner_text('#sheet') and pg.is_hidden('#pst'))
     ok('and pend cleared', not pg.evaluate("!!localStorage.getItem('jb.pend')"))
     pg.screenshot(path='/tmp/f_and_prompt.png')
     pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", FULL)
-    pg.click('#lkP'); pg.wait_for_timeout(500)
+    pg.click('#sheet button[data-a=paste]'); pg.wait_for_timeout(500)
     ok('and paste button -> plays', pg.is_visible('#vPlay') and 'Noite de Viola' in pg.inner_text('#pT'))
     n = songs(pg)
     # same chords again -> opens the saved one, no duplicate
@@ -109,8 +109,8 @@ with sync_playwright() as p:
     pg.close(); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
     pg.goto(BASE); pg.wait_for_timeout(1200)
-    ok('ios reload -> Colar button', pg.is_visible('#lkP'))
-    pg.click('#lkP'); pg.wait_for_timeout(300)  # paste refused -> box fallback
+    ok('ios reload -> Colar button', pg.is_visible('#sheet button.big[data-a=paste]'))
+    pg.click('#sheet button.big[data-a=paste]'); pg.wait_for_timeout(300)  # paste refused -> box fallback
     ok('ios Colar refused -> paste box', pg.is_visible('#pbox'))
     pg.fill('#pbox', FULL); pg.wait_for_timeout(500)
     ok('ios short full song with title -> plays (not flagged partial)', pg.is_visible('#vPlay'))

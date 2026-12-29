@@ -19,19 +19,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(900); u = [q.url for q in pg.pops]; [q.close() for q in pg.pops]; pg.pops.clear(); pg.bring_to_front(); pg.wait_for_timeout(200); return u
     vis = lambda pg, h: pg.evaluate("h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", h)
     restart = lambda pg: (pg.evaluate('delete document.hidden'), pg.reload(), pg.wait_for_timeout(1300))  # without the fake 'visible', which a real page does not have while it unloads
-    paste = lambda pg, t: (pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", t), pg.tap('#sheet .big[data-a=paste]' if pg.is_visible('#sheet') else '#lkP'), pg.wait_for_timeout(600))
-    here = lambda pg, n: pg.is_visible('#lkP') and not pg.is_visible('#sheet') and pg.inner_text('#pT').lower() == n.lower()  # v90: the song's own screen, with Colar
+    paste = lambda pg, t: (pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", t), pg.tap('#sheet .big[data-a=paste]'), pg.wait_for_timeout(600))
     pg = page(); pg.tap('#bNew'); pg.fill('#sq', 'Lua Nova · Trio'); pg.tap('#srch .sbtn'); u = closed(pg)
     ok('search opens the page of the song in one window and the app stays', len(u) == 1 and u[0].split('#')[0].endswith('cifraclub.com.br/trio/lua-nova/') and pg.url.startswith(BASE))
-    ok('Colar is already there, with the name', here(pg, 'Lua Nova'))
+    ok('Colar is already there, with the name', pg.is_visible('#sheet .big[data-a=paste]') and 'Lua Nova' in pg.inner_text('#sheet'))
     paste(pg, cif('', '', 'nova')); ok('pasted: opens with the searched name', pg.is_visible('#vPlay') and pg.inner_text('#pT') == 'Lua Nova' and not pg.is_visible('#sheet'))
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(700); ok('leaving the app later does not bring Colar back', not pg.is_visible('#sheet'))
     pg.tap('#bLib'); pg.wait_for_timeout(300); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); closed(pg)
-    ok('window closed: Buscar de novo is offered', pg.is_visible('#lkR'))
-    pg.tap('#bLib'); pg.wait_for_timeout(300); vis(pg, True); vis(pg, False); pg.wait_for_timeout(700); ok('leaving the song ends it', not pg.is_visible('#sheet'))
+    ok('window closed: Buscar de novo is offered', pg.is_visible('#qpR'))
+    pg.tap('#sheet .cancel'); vis(pg, True); vis(pg, False); pg.wait_for_timeout(700); ok('Cancelar ends it', not pg.is_visible('#sheet'))
     # iOS tells the app, or restarts it
-    pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); vis(pg, True); closed(pg); vis(pg, False); pg.wait_for_timeout(600); ok('when the app is told: same button', here(pg, 'Mar Alto')); restart(pg); ok('told and then restarted: still there', here(pg, 'Mar Alto'))
-    pg.tap('#bLib'); pg.wait_for_timeout(300); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); closed(pg); restart(pg); ok('when iOS restarts the app: same button', here(pg, 'Mar Alto')); pg.tap('#bLib'); pg.wait_for_timeout(300); restart(pg); ok('left: a restart does not bring it back', not pg.is_visible('#sheet')); ok('no errors', not pg.errs)
+    pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); vis(pg, True); closed(pg); vis(pg, False); pg.wait_for_timeout(600); ok('when the app is told: same button', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet')); restart(pg); ok('told and then restarted: still there', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet'))
+    pg.tap('#sheet .cancel'); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); closed(pg); restart(pg); ok('when iOS restarts the app: same button', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet')); pg.tap('#sheet .cancel'); restart(pg); ok('cancelled: a restart does not bring it back', not pg.is_visible('#sheet')); ok('no errors', not pg.errs)
     # list of songs, one of them only tab
     pg = page(); pg.tap('#bNew'); pg.tap('.many'); pg.fill('#fqT', 'Tempo Perdido\nWonderwall - Oasis\nOne - Metallica'); pg.tap('#fqG'); pg.wait_for_timeout(200); n = 0
     pg.tap('#fqG'); u = closed(pg); n += len(u); ok('list: the song itself, by its address', len(u) == 1 and u[0].split('#')[0].endswith('/legiao-urbana/tempo-perdido/')); paste(pg, cif('Serra', 'Trio', 'serra')); ok('list: next name after pasting', 'Wonderwall' in pg.inner_text('#sheet') and pg.is_visible('#fqG')); ok('list: nothing pending between songs', pg.evaluate("localStorage.getItem('jb.pend')") is None)
@@ -41,8 +40,8 @@ with sync_playwright() as p:
     pg.tap('#fqG'); n += len(closed(pg)); paste(pg, cif('Mar Alto', 'Trio', 'mar')); ok('list: complete', 'Lista completa' in pg.inner_text('#sheet') and n == 4 and len(pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.id!=='exemplo')")) == 3); ok('list: no errors', not pg.errs)
     # everything else goes through the search, in the window too, without saying where it comes from (with a referrer the search engine stops on its list)
     pg = page(); pg.tap('#bNew'); ok('the hint says how to come back', 'feche no ✕' in pg.inner_text('#sheet .how1')); pg.fill('#sq', 'One mettalica'); pg.tap('#srch .sbtn'); u = closed(pg)
-    ok('misspelled name: the search, in the window, then Colar', len(u) == 1 and u[0].startswith('https://duckduckgo.com/?q=%5C') and here(pg, 'One mettalica'))
-    pg.tap('#lkR'); u = closed(pg); ok('Buscar de novo: the search, in the window', len(u) == 1 and u[0].startswith('https://duckduckgo.com/'))
+    ok('misspelled name: the search, in the window, then Colar', len(u) == 1 and u[0].startswith('https://duckduckgo.com/?q=%5C') and pg.is_visible('#sheet .big[data-a=paste]'))
+    pg.tap('#qpR'); u = closed(pg); ok('Buscar de novo: the search, in the window', len(u) == 1 and u[0].startswith('https://duckduckgo.com/'))
     R = [r for r in pg.context.refs if 'duckduckgo.com/?q' in r[0]]; ok('the search engine is not told where the person comes from', len(R) == 2 and not any(r[1] for r in R)); ok('no errors here', not pg.errs)
     s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'), encoding='utf-8').read(); D = json.JSONDecoder().raw_decode(s[s.index('const DICT=') + 11:])[0]
     ok('the hint exists in the 8 other languages', len(D) == 8 and all(any(k.endswith('feche no ✕.') and '✕' in v and v != k for k, v in D[l].items()) for l in D))

@@ -32,11 +32,9 @@ with sync_playwright() as p:
         # the library search also finds chords on the internet: no match -> "Buscar cifra de …" -> add sheet prefilled
         pg.fill('#q', 'musica que nao existe'); pg.wait_for_timeout(200)
         ok(tag + ' library search -> web row', pg.locator('.list li.web button').count() == 1 and 'musica que nao existe' in pg.inner_text('.list li.web'))
-        pg.fill('#q', ''); pg.wait_for_timeout(100)
-        # in a page of its own: iPhone Safari leaves through x-safari-https, which headless Chromium can't follow
-        g = pg.context.new_page(); g.goto(BASE); g.wait_for_timeout(400); g.fill('#q', 'musica que nao existe'); g.wait_for_timeout(200); g.click('.list li.web button'); g.wait_for_timeout(300)
-        ok(tag + ' web row -> the song is there and the search opens', g.inner_text('#pT') == 'Musica que nao existe' and g.is_visible('#lkO') and 'musica que nao existe' in g.evaluate("localStorage.getItem('jb.pend')"))
-        g.evaluate("clrPend();delSong(JSON.parse(localStorage['cifras.v1']).songs.find(s=>s.lk).id)"); [x.close() for x in pg.context.pages if x != pg]; pg.bring_to_front(); pg.wait_for_timeout(300)
+        pg.click('.list li.web button'); pg.wait_for_timeout(300)
+        ok(tag + ' web row -> add sheet prefilled', pg.input_value('#sq') == 'musica que nao existe')
+        pg.evaluate('closeSheet()'); pg.fill('#q', ''); pg.wait_for_timeout(100)
         pg.evaluate('closeSheet()')
         # + Nova -> sheet
         openPaste(pg); pg.wait_for_timeout(300)

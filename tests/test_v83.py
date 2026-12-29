@@ -134,7 +134,7 @@ with sync_playwright() as p:
         c.route(lambda u: not u.startswith(BASE), lambda r: ('fonts.g' in r.request.url or seen.append(r.request.url), r.fulfill(body='x', content_type='text/html'))[1])
         g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
     CCU = 'https://www.cifraclub.com.br/'
-    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.evaluate("addSheet('Lovesong · The Cure')"); g.wait_for_timeout(500)
+    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
     ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('.how1') and 'hold your finger' in g.inner_text('.how1'))
     g.tap('#srch .sbtn'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
     [x.close() for x in g.context.pages if x != g]; seen.clear(); g.evaluate("lastQ='Lovesong · The Cure';quickPaste()"); g.wait_for_timeout(200); g.tap('#qpR'); g.wait_for_timeout(700)
