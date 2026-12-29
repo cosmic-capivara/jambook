@@ -8,23 +8,29 @@ permissions:
   contents: write
 jobs:
   assinar:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Assinar
         run: |
+          mkdir -p atalho/${{ matrix.mac }}
           {
             sw_vers
             plutil -lint atalho/Jambook-sem-assinatura.shortcut
             cp atalho/Jambook-sem-assinatura.shortcut "$RUNNER_TEMP/Jambook.shortcut"
-            perl -e 'alarm 240; exec @ARGV' shortcuts sign --mode anyone --input "$RUNNER_TEMP/Jambook.shortcut" --output atalho/Jambook.shortcut
+            perl -e 'alarm 240; exec @ARGV' shortcuts sign --mode anyone --input "$RUNNER_TEMP/Jambook.shortcut" --output atalho/${{ matrix.mac }}/Jambook.shortcut
             echo "codigo de saida: $?"
-            ls -l atalho; head -c 4 atalho/Jambook.shortcut
-          } > atalho/resultado.txt 2>&1 || true
-          cat atalho/resultado.txt
+            ls -l atalho/${{ matrix.mac }}; head -c 4 atalho/${{ matrix.mac }}/Jambook.shortcut
+          } > atalho/${{ matrix.mac }}/resultado.txt 2>&1 || true
+          cat atalho/${{ matrix.mac }}/resultado.txt
       - name: Gravar
         run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add atalho && git commit -m "Resultado da assinatura do atalho" && git push
+          git add atalho && git commit -m "Resultado da assinatura do atalho (${{ matrix.mac }})"
+          git push || { git pull --rebase && git push; }
