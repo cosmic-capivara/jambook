@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Teste da volta</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;background:#17110f;color:#f4ebe6;font:18px/1.45 system-ui;text-align:center}h1{font-size:26px;margin:0}#n{font-size:64px;font-weight:800;color:#ff6b57}button{min-height:56px;border:0;border-radius:14px;background:#ff6b57;color:#17110f;font:700 18px system-ui}p{margin:0}</style></head><body>
+<h1>Não toque em nada</h1><div id="n">4</div><p id="m">A janela deve fechar sozinha e abrir a música “Teste da Volta”.</p><button id="b" hidden>Agora toque aqui</button>
+<script>
+const APP='https://v90.jambook.pages.dev/',X='CNP|Teste da Volta|Jambook\nTom: G\n\n[Verso]\nG          C\n   Se você está lendo isto\nD          G\n   A cifra voltou sozinha\n\n[Refrão]\nEm         C\n   Sem copiar e sem colar\nD          G\n   Direto pro Jambook\n';
+const go=()=>{location.href=APP+'#add='+encodeURIComponent(X)};let k=4;
+const t=setInterval(()=>{k--;n.textContent=k||'…';if(!k){clearInterval(t);go();setTimeout(()=>{b.hidden=false;m.textContent='Não fechou sozinha. Tente pelo botão.'},3000)}},1000);b.onclick=go;
+</script></body></html>
