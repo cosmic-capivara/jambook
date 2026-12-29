@@ -138,8 +138,9 @@ with sync_playwright() as p:
         tag = 'ios app' if sa else 'ios safari'
         pg.click('#bNew'); pg.wait_for_timeout(200)
         t = pg.inner_text('#sheet')
-        ok(tag + ' add sheet: copy-all, back + Colar, paste button', 'COPIAR TODA A CIFRA' in t and ('feche no ✕' if sa else 'volte aqui') in pg.inner_text('#sheet p.how1') and pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
+        ok(tag + ' add sheet: paste button', pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
         if not sa: pg.screenshot(path='/tmp/f_ios_add.png')
+        pg.fill('#sq', 'noite de viola')  # an empty box is not a search (v90): coming back changes nothing
         vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)
         ok(tag + ' back -> one Colar button', pg.locator('#sheet button.big[data-a=paste]').count() == 1 and '🎸' in pg.inner_text('#sheet h4') and pg.locator('#pbox').count() == 0)
         # a CNP copy (the owner's old shortcut / JAMBOOK button) still imports silently

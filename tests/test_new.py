@@ -167,7 +167,7 @@ with sync_playwright() as p:
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.add_init_script("navigator.permissions.query=()=>Promise.reject(new Error('no'))")
     pg.goto(BASE); pg.wait_for_timeout(300)
-    pg.click('#bNew'); pg.wait_for_timeout(200)
+    pg.click('#bNew'); pg.fill('#sq', 'noite de viola'); pg.wait_for_timeout(200)
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(500)
     ok('ios return -> one big Colar button', pg.is_visible('#sheet button.big[data-a=paste]') and '🎸' in pg.inner_text('#sheet h4') and 'Permitir' not in pg.inner_text('#sheet'))
     pg.screenshot(path='/tmp/n_quick.png')

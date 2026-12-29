@@ -26,7 +26,7 @@ with sync_playwright() as p:
         # one mechanic: one search field + one sentence + paste/manual links. Nothing else.
         pg.click('#bNew'); pg.wait_for_timeout(300)
         t = pg.inner_text('#sheet')
-        ok(tag + ' add sheet = search + one sentence', pg.locator('#sheet #sq').count() == 1 and pg.locator('#sheet p.how1').count() == 1 and 'COPIAR TODA A CIFRA' in t and pg.locator('#sheet button[data-a=paste]').count() == 1 and pg.locator('#sheet button[data-a=manual]').count() == 1 and pg.locator('#sheet ol').count() == 0 and 'JAMBOOK' not in t)
+        ok(tag + ' add sheet = search + two buttons, no text', pg.locator('#sheet #sq').count() == 1 and pg.locator('#sheet p:visible').count() == 0 and pg.locator('#alt2 button').count() == 2 and pg.locator('#sheet button[data-a=paste]').count() == 1 and pg.locator('#sheet button[data-a=manual]').count() == 1 and pg.locator('#sheet ol').count() == 0 and 'JAMBOOK' not in t)
         ok(tag + ' no tutorial button, no pill', pg.locator('#inst').count() == 0 and pg.locator('#cpill').count() == 0)
         pg.evaluate('closeSheet()')
         # the library search also finds chords on the internet: no match -> "Buscar cifra de …" -> add sheet prefilled
@@ -120,7 +120,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(400)
     pg.click('#bNew'); pg.wait_for_timeout(300)
-    ok('en desktop add sheet = select all -> copy', 'select all' in pg.inner_text('#sheet') and pg.locator('#sheet [data-a=other]').count() == 0)
+    pg.evaluate("howSheet('x')"); ok('en desktop, first time: select all -> copy', 'select all' in pg.inner_text('#sheet') and pg.locator('#sheet [data-a=other]').count() == 0)
     pg.evaluate('closeSheet()'); openPaste(pg); pg.wait_for_timeout(300)
     res.append('en add: ' + pg.inner_text('#sheet').replace('\n', ' | '))
     ok('en search UG', 'ultimate-guitar.com' in pg.evaluate("SEARCH('wonderwall')"))

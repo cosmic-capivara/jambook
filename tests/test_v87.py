@@ -78,7 +78,7 @@ with sync_playwright() as p:
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, BODY.replace('sem nome', 'dois')); ok('untitled sheet takes the name from the list', lib(pg)[-1][0] == 'Asa Dois' and 'Asa Tres' in sheet(pg))
     pg.reload(); pg.wait_for_timeout(500); pg.tap('#bNew'); pg.wait_for_timeout(300); ok('the list survives closing the app', '3 de 4' in pg.inner_text('.many')); shot(pg, 'fila-cont')
     pg.evaluate("t=>takeText(t)", cif('Avulsa', 'Trio', 'av')); pg.wait_for_timeout(400); ok('a song added on the side opens and leaves the list alone', pg.inner_text('#pT') == 'Avulsa' and not pg.is_visible('#sheet'))
-    pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.wait_for_timeout(200); ok('resumes at the same song', 'Asa Tres' in sheet(pg)); pg.tap('#fqS'); pg.wait_for_timeout(200); ok('Pular', '99 Balões' in sheet(pg))
+    pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('#sheet .many'); pg.wait_for_timeout(200); ok('resumes at the same song', 'Asa Tres' in sheet(pg)); pg.tap('#fqS'); pg.wait_for_timeout(200); ok('Pular', '99 Balões' in sheet(pg))
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, cif('99 Balões', 'Trio', 'bal')); ok('end of the list: only that, no song name', 'Lista completa' in sheet(pg) and '99' not in sheet(pg)); shot(pg, 'fila-fim'); pg.tap('#fqE'); pg.wait_for_timeout(300)
     ok('library with everything', pg.is_visible('#list') and len(lib(pg)) == 5); pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('#moreA'); ok('list gone', pg.inner_text('#sheet [data-a=many]') == '📝 Várias músicas'); ok('list: no errors', not pg.errs)
     # emptying the list ends it
