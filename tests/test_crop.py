@@ -30,7 +30,7 @@ fails = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     c = b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
-    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(300)
     for name, lines in cases.items():
@@ -44,7 +44,7 @@ with sync_playwright() as p:
                 if pg.is_visible('#nmT'): pg.fill('#nmT', 'X'); pg.click('#nmf .big'); pg.wait_for_timeout(300)
                 if pg.is_visible('#sheet [data-d=both]'): pg.click('#sheet [data-d=both]'); pg.wait_for_timeout(300)   # same name already saved: keep both
             else:                 # saved raw, cleaned at display
-                pg.click('#bNew'); pg.click('#sheet button[data-a=manual]')
+                pg.click('#bNew'); pg.click('#moreA'); pg.click('#sheet button[data-a=manual]')
                 pg.fill('#fT', 'X'); pg.fill('#fX', T); pg.click('#fSave'); pg.wait_for_timeout(400)
             flat = pg.evaluate("[...document.querySelectorAll('#song .ln')].map(d=>{const c=d.cloneNode(true);c.querySelectorAll('i').forEach(i=>i.remove());return c.textContent}).join(' ')").replace(' ', '').replace('\xa0', '')
             miss = [k for k in checks[name] if k.replace(' ', '') not in flat]

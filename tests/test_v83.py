@@ -15,7 +15,7 @@ def page(b, ua=AND, init='', url='', state=None, seen=True, locale='pt-BR'):
     c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 780}, locale=locale, has_touch=True, is_mobile=True, service_workers='block')
     c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
     pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    if seen: pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1')")
+    if seen: pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');localStorage.setItem('jb.inst','1')")
     if state: pg.add_init_script("if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(state)))
     if init: pg.add_init_script(init)
     pg.goto(BASE + url); pg.wait_for_timeout(500); return pg
@@ -132,11 +132,11 @@ with sync_playwright() as p:
     def trip(ua, loc, tz, lib=True, langs=None):
         c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=loc, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block'); seen = []
         c.route(lambda u: not u.startswith(BASE), lambda r: ('fonts.g' in r.request.url or seen.append(r.request.url), r.fulfill(body='x', content_type='text/html'))[1])
-        g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
+        g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
     CCU = 'https://www.cifraclub.com.br/'
-    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
-    ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('.how1') and 'hold your finger' in g.inner_text('.how1'))
-    g.tap('#srch .sbtn'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
+    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.evaluate("localStorage.removeItem('jb.how')"); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
+    ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('#sheet .sub') and 'hold your finger' in g.inner_text('#sheet .sub'))
+    g.tap('#sheet .big[data-k=c]'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
     [x.close() for x in g.context.pages if x != g]; seen.clear(); g.evaluate("lastQ='Lovesong · The Cure';quickPaste()"); g.wait_for_timeout(200); g.tap('#qpR'); g.wait_for_timeout(700)
     ok('search again goes through the search, Brazilian site', 'duckduckgo' in seen[0] and 'cifraclub' in seen[0]); ok('trip: no errors', not g.errs)
     D = lambda q: g.evaluate('q=>directUrl(q)', q)

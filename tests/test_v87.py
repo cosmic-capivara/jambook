@@ -33,7 +33,7 @@ with sync_playwright() as p:
         c = b.new_context(user_agent=ua, viewport={'width': w, 'height': 780}, locale=locale, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block')
         c.grant_permissions(list(perms), origin=BASE.rstrip('/'))
         c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
-        if not new: c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+        if not new: c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
         if songs is not None: c.add_init_script("if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps({'songs': songs, 'lists': [], 'vl': 'all', 'v83': 1})))
         if init: c.add_init_script(init)
         pg = c.new_page(); pg.errs = []; pg.pops = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); c.on('page', lambda q: pg.pops.append(q))
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg = page(locale='en-US', tz='America/New_York'); pg.evaluate('support()'); ok('abroad: Ko-fi only', pg.is_visible('.kofi') and not pg.query_selector('[data-a=pix]'))
 
     # song list, clipboard allowed (Android)
-    pg = page(songs=[{'id': 'a', 't': 'Já Tenho', 'a': 'Trio', 'x': BODY, 'tr': 0}]); pg.tap('#bNew'); pg.wait_for_timeout(300); pg.tap('.many[data-a=many]'); pg.wait_for_timeout(300); shot(pg, 'fila-edit')
+    pg = page(songs=[{'id': 'a', 't': 'Já Tenho', 'a': 'Trio', 'x': BODY, 'tr': 0}]); pg.tap('#bNew'); pg.wait_for_timeout(300); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.wait_for_timeout(300); shot(pg, 'fila-edit')
     pg.fill('#fqT', '1. Asa Um - Trio Inventado\n2) Asa Dois\n\n- Asa Tres\nAsa Dois\nJá tenho\n• 99 Balões'); pg.tap('#fqG'); pg.wait_for_timeout(300); t = sheet(pg); shot(pg, 'fila-1')
     ok('list cleaned: numbers, repeats and saved songs out', 'Asa Um - Trio Inventado' in t and '1 de 4' in t and 'Já tenho' in t)
     pg.tap('#fqG'); pg.wait_for_timeout(400); ok('Buscar opens the search', len(pg.pops) == 1)
@@ -78,19 +78,19 @@ with sync_playwright() as p:
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, BODY.replace('sem nome', 'dois')); ok('untitled sheet takes the name from the list', lib(pg)[-1][0] == 'Asa Dois' and 'Asa Tres' in sheet(pg))
     pg.reload(); pg.wait_for_timeout(500); pg.tap('#bNew'); pg.wait_for_timeout(300); ok('the list survives closing the app', '3 de 4' in pg.inner_text('.many')); shot(pg, 'fila-cont')
     pg.evaluate("t=>takeText(t)", cif('Avulsa', 'Trio', 'av')); pg.wait_for_timeout(400); ok('a song added on the side opens and leaves the list alone', pg.inner_text('#pT') == 'Avulsa' and not pg.is_visible('#sheet'))
-    pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('.many[data-a=many]'); pg.wait_for_timeout(200); ok('resumes at the same song', 'Asa Tres' in sheet(pg)); pg.tap('#fqS'); pg.wait_for_timeout(200); ok('Pular', '99 Balões' in sheet(pg))
+    pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.wait_for_timeout(200); ok('resumes at the same song', 'Asa Tres' in sheet(pg)); pg.tap('#fqS'); pg.wait_for_timeout(200); ok('Pular', '99 Balões' in sheet(pg))
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, cif('99 Balões', 'Trio', 'bal')); ok('end of the list: only that, no song name', 'Lista completa' in sheet(pg) and '99' not in sheet(pg)); shot(pg, 'fila-fim'); pg.tap('#fqE'); pg.wait_for_timeout(300)
-    ok('library with everything', pg.is_visible('#list') and len(lib(pg)) == 5); pg.tap('#bNew'); pg.wait_for_timeout(200); ok('list gone', 'Várias músicas' in pg.inner_text('.many')); ok('list: no errors', not pg.errs)
+    ok('library with everything', pg.is_visible('#list') and len(lib(pg)) == 5); pg.tap('#bNew'); pg.wait_for_timeout(200); pg.tap('#moreA'); ok('list gone', pg.inner_text('#sheet [data-a=many]') == '📝 Várias músicas'); ok('list: no errors', not pg.errs)
     # emptying the list ends it
-    pg.tap('.many[data-a=many]'); pg.fill('#fqT', 'Outra A\nOutra B'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqL'); pg.wait_for_timeout(200); ok('Editar lista keeps the names', pg.input_value('#fqT') == 'Outra A\nOutra B'); pg.fill('#fqT', ''); pg.tap('#fqG'); pg.wait_for_timeout(200); ok('emptied: list closed', not pg.is_visible('#sheet') and pg.evaluate("localStorage['jb.fila']===undefined"))
+    pg.tap('#sheet [data-a=many]'); pg.fill('#fqT', 'Outra A\nOutra B'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqL'); pg.wait_for_timeout(200); ok('Editar lista keeps the names', pg.input_value('#fqT') == 'Outra A\nOutra B'); pg.fill('#fqT', ''); pg.tap('#fqG'); pg.wait_for_timeout(200); ok('emptied: list closed', not pg.is_visible('#sheet') and pg.evaluate("localStorage['jb.fila']===undefined"))
     # iPhone: one big Colar, cancel goes back to the list
-    pg = page(IOS, songs=[], perms=('clipboard-write',)); pg.tap('#bNew'); pg.tap('.many[data-a=many]'); pg.fill('#fqT', 'Asa Um\nAsa Dois'); pg.tap('#fqG'); pg.wait_for_timeout(200)
+    pg = page(IOS, songs=[], perms=('clipboard-write',)); pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.fill('#fqT', 'Asa Um\nAsa Dois'); pg.tap('#fqG'); pg.wait_for_timeout(200)
     pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'Asa Um']))"); pg.reload(); pg.wait_for_timeout(1300); shot(pg, 'fila-iphone'); ok('iPhone back after a reload: Colar for that song', 'Asa Um' in sheet(pg) and pg.is_visible('[data-a=paste]'))
     pg.tap('#sheet .cancel'); pg.wait_for_timeout(200); ok('Cancelar returns to the list', pg.is_visible('#fqS') and '1 de 2' in sheet(pg))
     pg.evaluate("localStorage.setItem('jb.pend',JSON.stringify([Date.now(),'Asa Um']))"); pg.reload(); pg.wait_for_timeout(1300); pg.evaluate("t=>takeText(t)", cif('Asa Um', 'Trio', 'um')); pg.wait_for_timeout(300); ok('iPhone: next one after pasting', 'Asa Dois' in sheet(pg) and '2 de 2' in sheet(pg)); ok('iPhone: no errors', not pg.errs)
     # riff sheet inside the list: saved, no question in between
     RF = 'Serra Velha\nTrio Inventado\n\nTom: G\n\n[Riff 1]\n\n   G5 A5 D5\n' + '\n'.join(s + '|-5--7--0------------|' for s in 'EBGDAE') + '\n\n[Verso]\n\n[Riff 1]\n\nPoeira na estrada velha\nRadio no talo e chapeu\nCaminhao na serra\nVem comigo agora\n'
-    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('.many[data-a=many]'); pg.fill('#fqT', 'Serra Velha\nAsa Dois'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, RF); pg.tap('#simX'); pg.wait_for_timeout(800); ok('riff sheet in the list: offers the simplified one (v88), then goes on to the next', lib(pg) == [['Serra Velha', 'Trio Inventado']] and 'Asa Dois' in sheet(pg))
+    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.fill('#fqT', 'Serra Velha\nAsa Dois'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, RF); pg.tap('#simX'); pg.wait_for_timeout(800); ok('riff sheet in the list: offers the simplified one (v88), then goes on to the next', lib(pg) == [['Serra Velha', 'Trio Inventado']] and 'Asa Dois' in sheet(pg))
     pg.tap('#fqG'); pg.wait_for_timeout(300); trip(pg, 'so um recado, sem acorde nenhum por aqui'); ok('no chords copied: Colar again, still on the same song', 'Asa Dois' in sheet(pg) and pg.is_visible('[data-a=paste]') and len(lib(pg)) == 1)
     # one search picked from the suggestions: untitled sheet needs no name
     pg = page(songs=[]); pg.evaluate("goSearch('Asa Um · Trio Inventado')"); pg.wait_for_timeout(300); trip(pg, BODY); ok('picked song + untitled sheet: opens with the name', pg.is_visible('#play') and lib(pg) == [['Asa Um', 'Trio Inventado']])
@@ -101,15 +101,15 @@ with sync_playwright() as p:
     def f(n, x, enc='utf-8'):
         q = os.path.join(d, n); open(q, 'wb').write(x.encode(enc)); return q
     F = [f('barco.cho', CHO), f('Trio Inventado - Canção Só.txt', BODY.replace('Linha', 'Canção'), 'windows-1252'), f('duas.chopro', '{t:Uma}\n[G]la la [C]la\n[D]le le [G]le\n{t:Duas}\n[Am]li li [E]li\n[Am]lo lo [E]lo\n'), f('leia-me.txt', 'isto nao e uma cifra\nso um recado qualquer\n')]
-    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('[data-a=pdf]'); pg.wait_for_timeout(200); shot(pg, 'arquivos'); pg.set_input_files('#pdfIn', F); pg.wait_for_timeout(1200); L = lib(pg); T = pg.inner_text('#toast'); shot(pg, 'arquivos-fim')
+    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('[data-a=pdf]'); pg.wait_for_timeout(200); shot(pg, 'arquivos'); pg.set_input_files('#pdfIn', F); pg.wait_for_timeout(1200); L = lib(pg); T = pg.inner_text('#toast'); shot(pg, 'arquivos-fim')
     ok(f'text files: four songs {L}', L == [['Barco de Papel', 'Trio Inventado'], ['Canção Só', 'Trio Inventado'], ['Uma', ''], ['Duas', '']]); ok(f'told what came in: {T}', '4 músicas' in T and '1 arquivo' in T)
     pg.locator('#list button[data-id]', has_text='Barco de Papel').first.tap(); pg.wait_for_timeout(500); shot(pg, 'chordpro'); t = pg.inner_text('#song'); sb = pg.inner_text('#pA')
     ok('ChordPro on screen: chords, sections, no braces', '{' not in t and '[' not in t and 'Verso' in t and 'Refrão' in t and 'author' not in t and pg.locator('#song i').count() >= 7 and 'Capo 2' in sb)
     x = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs[0].x"); ok('chord right over its syllable', 'Em         G\nBarco de papel' in x)
-    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('[data-a=pdf]'); pg.set_input_files('#pdfIn', F[0]); pg.wait_for_timeout(600); ok('a single file opens', pg.inner_text('#pT') == 'Barco de Papel')
+    pg = page(songs=[]); pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('[data-a=pdf]'); pg.set_input_files('#pdfIn', F[0]); pg.wait_for_timeout(600); ok('a single file opens', pg.inner_text('#pT') == 'Barco de Papel')
     pg = page(songs=[]); pg.evaluate("t=>takeText(t)", CHO); pg.wait_for_timeout(400); ok('ChordPro pasted: name from the text', lib(pg) == [['Barco de Papel', 'Trio Inventado']]); ok('files: no errors', not pg.errs)
     if SHOTS:
         for ua, u in ((IOS, 'i'), (AND, 'a')):
-            pg = page(ua, songs=[], w=320); pg.tap('#bNew'); pg.wait_for_timeout(400); shot(pg, u + '320-add'); pg.tap('.many[data-a=many]'); pg.fill('#fqT', 'Uma Música de Nome Bem Comprido Para Testar · Banda Com Nome Comprido\nB'); pg.tap('#fqG'); pg.wait_for_timeout(300); shot(pg, u + '320-fila'); pg.tap('#sheet .cancel'); pg.evaluate('support()'); pg.wait_for_timeout(300); shot(pg, u + '320-pix'); print('overflow', pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
+            pg = page(ua, songs=[], w=320); pg.tap('#bNew'); pg.wait_for_timeout(400); shot(pg, u + '320-add'); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.fill('#fqT', 'Uma Música de Nome Bem Comprido Para Testar · Banda Com Nome Comprido\nB'); pg.tap('#fqG'); pg.wait_for_timeout(300); shot(pg, u + '320-fila'); pg.tap('#sheet .cancel'); pg.evaluate('support()'); pg.wait_for_timeout(300); shot(pg, u + '320-pix'); print('overflow', pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
     b.close()
 sys.exit(1 if fails else 0)

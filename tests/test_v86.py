@@ -31,7 +31,7 @@ with sync_playwright() as p:
     for w in (320, 390, 1000):
         c = b.new_context(viewport={'width': w, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo')
         S = {'songs': [{'id': 's1', 't': 'Kettle At Seven', 'a': 'Neighbour', 'x': OLD}, {'id': 's2', 't': 'Plain', 'a': '', 'x': LYR}, {'id': 's3', 't': 'Chords', 'a': '', 'x': CHD}], 'lists': [], 'vl': 'all', 'v83': 1}
-        c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.setItem('cifras.v1',%s)}catch(e){}" % json.dumps(json.dumps(S)))
+        c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');localStorage.setItem('cifras.v1',%s)}catch(e){}" % json.dumps(json.dumps(S)))
         pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         def song(i):
             pg.goto(BASE); pg.wait_for_timeout(250); pg.click('#list button[data-id=%s]' % i); pg.wait_for_timeout(500)

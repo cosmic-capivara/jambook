@@ -13,7 +13,7 @@ with sync_playwright() as p:
     def page(app=True):
         c = b.new_context(user_agent=IOS, viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo', has_touch=True, is_mobile=True, service_workers='block')
         c.refs = []; c.route(lambda u: not u.startswith(BASE), lambda r: (c.refs.append((r.request.url, r.request.headers.get('referer'))), r.fulfill(body='x', content_type='text/html')))
-        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');navigator.permissions.query=()=>Promise.reject(new Error('no'))" + (";Object.defineProperty(navigator,'standalone',{value:true})" if app else ''))
+        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');navigator.permissions.query=()=>Promise.reject(new Error('no'))" + (";Object.defineProperty(navigator,'standalone',{value:true})" if app else ''))
         pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.pops = []; c.on('page', lambda q: pg.pops.append(q)); pg.goto(BASE); pg.wait_for_timeout(500); return pg
     def closed(pg):  # the person closes the window; the app is told nothing
         pg.wait_for_timeout(900); u = [q.url for q in pg.pops]; [q.close() for q in pg.pops]; pg.pops.clear(); pg.bring_to_front(); pg.wait_for_timeout(200); return u
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); vis(pg, True); closed(pg); vis(pg, False); pg.wait_for_timeout(600); ok('when the app is told: same button', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet')); restart(pg); ok('told and then restarted: still there', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet'))
     pg.tap('#sheet .cancel'); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); closed(pg); restart(pg); ok('when iOS restarts the app: same button', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet')); pg.tap('#sheet .cancel'); restart(pg); ok('cancelled: a restart does not bring it back', not pg.is_visible('#sheet')); ok('no errors', not pg.errs)
     # list of songs, one of them only tab
-    pg = page(); pg.tap('#bNew'); pg.tap('.many[data-a=many]'); pg.fill('#fqT', 'Tempo Perdido\nWonderwall - Oasis\nOne - Metallica'); pg.tap('#fqG'); pg.wait_for_timeout(200); n = 0
+    pg = page(); pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.fill('#fqT', 'Tempo Perdido\nWonderwall - Oasis\nOne - Metallica'); pg.tap('#fqG'); pg.wait_for_timeout(200); n = 0
     pg.tap('#fqG'); u = closed(pg); n += len(u); ok('list: the song itself, by its address', len(u) == 1 and u[0].split('#')[0].endswith('/legiao-urbana/tempo-perdido/')); paste(pg, cif('Serra', 'Trio', 'serra')); ok('list: next name after pasting', 'Wonderwall' in pg.inner_text('#sheet') and pg.is_visible('#fqG')); ok('list: nothing pending between songs', pg.evaluate("localStorage.getItem('jb.pend')") is None)
     pg.tap('#fqG'); n += len(closed(pg)); paste(pg, TAB); ok('list: tab only asks', pg.is_visible('#simG')); pg.tap('#simG'); u = closed(pg); n += len(u)
     ok('list: simplified version in a window too', len(u) == 1 and u[0].endswith('/trio/riacho/simplificada.html') and 'Colar versão simplificada' in pg.inner_text('#sheet'))

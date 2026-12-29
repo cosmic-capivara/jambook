@@ -28,7 +28,7 @@ with sync_playwright() as p:
         c = b.new_context(user_agent=ua, viewport={'width': w, 'height': 844}, locale=locale, timezone_id='America/Sao_Paulo' if locale == 'pt-BR' else 'Europe/Berlin', color_scheme=theme, has_touch=True, is_mobile=True, service_workers='block')
         c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
         st = {'songs': [{'id': 'a', 't': 'Barco de Papel', 'a': 'Trio', 'x': GOOD, 'tr': 0}, {'id': 'r', 't': 'Tablada', 'a': 'Trio', 'x': TAB, 'tr': 0}], 'lists': [], 'vl': 'all', 'v83': 1}
-        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb','jb.nfb','jb.nsup'])localStorage.setItem(k,'1');if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(st)))
+        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb','jb.nfb','jb.nsup'])localStorage.setItem(k,'1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(st)))
         pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(500); return pg
     # contrast between the border of a field and the sheet behind it, sizes, nothing past the screen
     LOOK = '''()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgb=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);return[...cv.getImageData(0,0,1,1).data].slice(0,3)},
@@ -49,9 +49,9 @@ with sync_playwright() as p:
         pg.tap('li:has([data-id=a]) .more'); pg.tap('#sheet [data-a=fb]'); look(pg, g + '-report')
         ok(g + ': the report asks what is wrong over the box', pg.evaluate("(()=>{const l=document.querySelector('label[for=fbM]').getBoundingClientRect(),m=document.getElementById('fbM').getBoundingClientRect();return l.height>0&&l.bottom<=m.top+1})()") and pg.is_checked('#fbX'))
         pg.tap('#fbM'); pg.wait_for_timeout(200); ok(g + ': the box in use is marked', pg.evaluate("getComputedStyle(document.getElementById('fbM')).borderColor!==getComputedStyle(document.getElementById('fbC')).borderColor"))
-        pg.tap('#sheet .cancel'); pg.tap('#bNew'); look(pg, g + '-new')
+        pg.tap('#sheet .cancel'); pg.tap('#bNew'); look(pg, g + '-new'); pg.tap('#moreA'); look(pg, g + '-more')
         pg.tap('#sheet [data-a=many]'); look(pg, g + '-list'); pg.fill('#fqT', 'Mar Alto\nRio Fundo'); pg.tap('#fqG'); look(pg, g + '-next'); pg.tap('#sheet .cancel')
-        pg.tap('#bNew'); pg.tap('#sheet [data-a=manual]'); look(pg, g + '-write'); ok(g + ': no errors', not pg.errs)
+        pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('#sheet [data-a=manual]'); look(pg, g + '-write'); ok(g + ': no errors', not pg.errs)
     # tab-only sheet: halves glued, "x4" as a mark, no empty tab
     pg = page(); pg.tap('#list [data-id=r]'); pg.wait_for_timeout(600); x = pg.inner_text('#song')
     ok('tab: the empty half is gone and its x4 stays as a mark', pg.locator('#song .tbx').all_inner_texts() == ['x4'] and all(any(c.isdigit() for c in q) for q in pg.locator('#song .tbk:nth-of-type(1) pre').all_inner_texts()))
@@ -70,7 +70,7 @@ with sync_playwright() as p:
         ok('with lyrics: replaced, still one song' if good else 'another tab: keeps the old one and says it', len(so) == 1 and ('Linha inventada' in so[0]['x']) == good and pg.is_visible('#vPlay') and pg.is_visible('#pLy') != good and (good or 'não tem letra' in pg.inner_text('#toast')))
     # in the middle of a song list
     pg = page(ua=AND); pg.context.route('**/simplificada.html', lambda r: r.fulfill(body='x', content_type='text/html'))
-    def start(): pg.tap('#bNew'); pg.tap('#sheet [data-a=many]'); pg.wait_for_timeout(200); pg.fill('#fqT', 'Riacho - Trio\nMar Alto - Trio'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqG'); pg.wait_for_timeout(300); pg.bring_to_front(); pg.evaluate('t=>takeText(t)', N('Riacho', 'Trio', TAB.replace('Solo', 'Riacho solo'))); pg.wait_for_timeout(500)
+    def start(): pg.tap('#bNew'); pg.tap('#moreA'); pg.tap('#sheet [data-a=many]'); pg.wait_for_timeout(200); pg.fill('#fqT', 'Riacho - Trio\nMar Alto - Trio'); pg.tap('#fqG'); pg.wait_for_timeout(200); pg.tap('#fqG'); pg.wait_for_timeout(300); pg.bring_to_front(); pg.evaluate('t=>takeText(t)', N('Riacho', 'Trio', TAB.replace('Solo', 'Riacho solo'))); pg.wait_for_timeout(500)
     start(); ok('list: a tab-only song offers the version with lyrics', pg.is_visible('#simG')); pg.tap('#simX'); pg.wait_for_timeout(300); ok('list: "Abrir assim mesmo" goes on to the next name', 'Mar Alto' in pg.inner_text('#sheet') and pg.is_visible('#fqG'))
     pg = page(ua=AND); pg.context.route('**/simplificada.html', lambda r: r.fulfill(body='x', content_type='text/html')); start(); pg.tap('#simG'); pg.wait_for_timeout(700); pg.goto(BASE); pg.wait_for_timeout(1300)
     pg.evaluate('t=>takeText(t)', N('Riacho', 'Trio', GOOD.replace('Outra', 'Certa'))); pg.wait_for_timeout(500); so = pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.filter(s=>s.t==='Riacho')")
@@ -78,7 +78,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     c = b.new_context(user_agent=AND, viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo', has_touch=True, is_mobile=True, service_workers='block')
-    c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html')); c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1')")
+    c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html')); c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')")
     # a phone keyboard: the visible part shrinks and the page is pushed up, as on the iPhone
     c.add_init_script("{const V=visualViewport;let h=0,o=0;Object.defineProperty(V,'height',{get:()=>h||innerHeight});Object.defineProperty(V,'offsetTop',{get:()=>o});window.kb=(H,O)=>{h=H;o=O;V.dispatchEvent(new Event('resize'))}}")
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(400)

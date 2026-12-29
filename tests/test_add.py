@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     for ua, tag in ((IOS, 'ios'), (AND, 'and')):
         c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale='pt-BR', has_touch=True)
-        c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+        c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
         c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
         pg = c.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -32,8 +32,11 @@ with sync_playwright() as p:
         # the library search also finds chords on the internet: no match -> "Buscar cifra de …" -> add sheet prefilled
         pg.fill('#q', 'musica que nao existe'); pg.wait_for_timeout(200)
         ok(tag + ' library search -> web row', pg.locator('.list li.web button').count() == 1 and 'musica que nao existe' in pg.inner_text('.list li.web'))
+        # (the iPhone's x-safari address hangs headless Chromium: there only the first-time screen is opened)
+        if 'iPhone' in ua: pg.evaluate("localStorage.removeItem('jb.how')")
         pg.click('.list li.web button'); pg.wait_for_timeout(300)
-        ok(tag + ' web row -> add sheet prefilled', pg.input_value('#sq') == 'musica que nao existe')
+        if 'iPhone' in ua: ok(tag + ' web row, first time -> the two ways', pg.locator('#sheet .opt').count() == 2); pg.evaluate("localStorage.setItem('jb.how','c')")
+        else: ok(tag + ' web row -> straight to the search', pg.evaluate("JSON.parse(localStorage['jb.pend'])[1]") == 'musica que nao existe'); [q.close() for q in pg.context.pages if q != pg]; pg.bring_to_front(); pg.wait_for_timeout(400)
         pg.evaluate('closeSheet()'); pg.fill('#q', ''); pg.wait_for_timeout(100)
         pg.evaluate('closeSheet()')
         # + Nova -> sheet
@@ -59,7 +62,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'/tmp/play_{tag}.png')
         # manual
         pg.go_back(); pg.wait_for_timeout(300)
-        pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(300)
+        pg.click('#bNew'); pg.click('#moreA'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(300)
         ok(tag + ' manual editor', pg.is_visible('#vEdit') and pg.input_value('#fX') == '')
         pg.click('#fCancel'); pg.wait_for_timeout(300)
         # delete + undo toast (previously broken)
@@ -79,12 +82,12 @@ with sync_playwright() as p:
         ok(tag + ' CC render has intro', 'Intro' in txt and 'C7M Am7 Bm7 Em' in txt and 'Sol na jane' in txt)
         pg.go_back(); pg.wait_for_timeout(300)
         # manual paste into textarea also detects CC format
-        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
+        pg.evaluate('closeSheet()'); pg.click('#bNew'); pg.click('#moreA'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
         pg.focus('#fX'); pg.keyboard.press('Control+V'); pg.wait_for_timeout(300)
         ok(tag + ' textarea paste parsed', pg.input_value('#fT') == 'Noite de Viola' and pg.input_value('#fX').startswith('Tom: Em'))
         pg.click('#fCancel'); pg.wait_for_timeout(200)
         # typing by hand is not hijacked
-        pg.click('#bNew'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
+        pg.click('#bNew'); pg.click('#moreA'); pg.click('#sheet button[data-a=manual]'); pg.wait_for_timeout(200)
         pg.fill('#fT','Minha'); pg.type('#fX','Linha um\nLinha dois\n\nTom: G\nG C\n')
         ok(tag + ' typing untouched', pg.input_value('#fT') == 'Minha' and pg.input_value('#fX').startswith('Linha um'))
         pg.click('#fCancel'); pg.wait_for_timeout(200)
@@ -98,7 +101,7 @@ with sync_playwright() as p:
         c.close()
     # readText denied -> inline paste box
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=IOS, locale='pt-BR')
-    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
     c.grant_permissions(['clipboard-write'], origin=BASE.rstrip('/'))
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(300)
@@ -112,7 +115,7 @@ with sync_playwright() as p:
     res.append('denied errors: ' + json.dumps(errs)); c.close()
     # desktop + english
     c = b.new_context(viewport={'width': 1200, 'height': 800}, locale='en-US')
-    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
     pg = c.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE); pg.wait_for_timeout(400)

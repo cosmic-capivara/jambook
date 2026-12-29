@@ -13,7 +13,7 @@ def page(b, ua=AND):
     c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 780}, locale='pt-BR', has_touch=True, is_mobile=True, service_workers='block')
     c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
     pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('jb.onb','1');sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
+    pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
 def pluck(path, f, sec=8, sr=48000, every=2.0, gain=5500, stop=99):
     w = wave.open(path, 'wb'); w.setparams((1, 2, sr, 0, 'NONE', '')); A = [.15, 1, .8, .6, .45, .3, .2]; out = bytearray()
     for i in range(sec * sr):
@@ -34,7 +34,7 @@ with sync_playwright() as p:
         pg.click('#bNew'); pg.wait_for_timeout(500); pg.fill('#sq', 'hard as'); pg.wait_for_timeout(200)
         ok(u + ': × in Nova música', pg.is_visible('.qx[data-for=sq]') and pg.is_visible('#sgs'))
         pg.tap('.qx[data-for=sq]'); pg.wait_for_timeout(200)
-        ok(u + ': × clears the add box and the suggestions, sheet stays', pg.input_value('#sq') == '' and not pg.is_visible('#sgs') and pg.is_visible('#sheet') and pg.is_visible('.alt4'))
+        ok(u + ': × clears the add box and the suggestions, sheet stays', pg.input_value('#sq') == '' and not pg.is_visible('#sgs') and pg.is_visible('#sheet') and pg.is_visible('#moreA'))
         ok(u + ': no errors', not pg.errs)
     # setlist: every song opens stopped, whether or not the previous one was scrolling (v85)
     pg = page(b)

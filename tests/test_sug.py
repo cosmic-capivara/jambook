@@ -14,23 +14,23 @@ SONGS = "JSON.parse(localStorage['cifras.v1']||'{\"songs\":[]}').songs"
 def page(b, ua, lang='pt-BR'):
     c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=lang, has_touch=True, is_mobile=True, service_workers='block')
     c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
-    pg = c.new_page(); pg.add_init_script("localStorage.setItem('jb.onb','1');sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
+    pg = c.new_page(); pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1')"); pg.goto(BASE); pg.wait_for_timeout(500); return pg
 L = [l.rstrip('\n') for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'songs.txt'), encoding='utf-8')]
 A = [l for l in L if not l.startswith('# ')]
 ok('list file: one artist per line, no empty or repeated song', [l for l in L if l.startswith('#')] == ['# br', '# int'] and all(l.count('|') == 1 and all(x and x == x.strip() for x in l.split('|')[1].split(';')) and len(set(l.split('|')[1].split(';'))) == len(l.split('|')[1].split(';')) for l in A) and len({l.split('|')[0] for l in A}) == len(A))
 with sync_playwright() as p:
     b = p.chromium.launch(**kw)
     pg = page(b, AND); pg.click('#bNew'); pg.wait_for_timeout(300)
-    ok('nothing before typing', not pg.is_visible('#sgs') and pg.is_visible('.alt4'))
+    ok('nothing before typing', not pg.is_visible('#sgs') and pg.is_visible('#moreA'))
     first = lambda q: (pg.fill('#sq', q), pg.wait_for_timeout(120), pg.locator('#sgs button').all_inner_texts())[2]
     J = lambda q: [x.replace('\n', ' · ') for x in first(q)]
     ok('hard as -> Hard as a Rock first', J('Hard as')[0] == 'Hard as a Rock · AC/DC')
-    ok('at most 4 (v88: fits above the keyboard)', len(J('a')) == 0 and len(J('amor')) == 4 and not pg.is_visible('.alt4'))
+    ok('at most 4 (v88: fits above the keyboard)', len(J('a')) == 0 and len(J('amor')) == 4 and not pg.is_visible('#moreA'))
     ok('no accents needed', J('sera')[0].startswith('Será · ') and J('nao olhe')[0].startswith('Não Olhe pra Trás'))
     ok('artist name lists its songs', all(x.endswith('AC/DC') for x in J('acdc')) and J('ac/dc')[0] == 'Back in Black · AC/DC' and J('paralamas')[0].endswith('Os Paralamas do Sucesso'))
     ok('song + artist together', J('stand by me oasis')[0] == 'Stand by Me · Oasis')
     ok('middle of the title', J('ver o oco')[0].startswith('Eu Quero Ver o Oco'))
-    ok('unknown song: no list, options back', J('zzqx') == [] and not pg.is_visible('#sgs') and pg.is_visible('.alt4'))
+    ok('unknown song: no list, options back', J('zzqx') == [] and not pg.is_visible('#sgs') and pg.is_visible('#moreA'))
     first('hard as'); 
     np = len(pg.context.pages); pg.tap('#sgs button >> nth=0'); pg.wait_for_timeout(500)
     ok('tap searches title + artist', len(pg.context.pages) == np + 1 and 'Hard%20as%20a%20Rock%20AC%2FDC%20cifra' in pg.evaluate("SEARCH('Hard as a Rock · AC/DC')") and 'Hard as a Rock · AC/DC' in pg.evaluate("localStorage.getItem('jb.pend')"))
