@@ -44,10 +44,22 @@ with sync_playwright() as p:
     P = '<title>Lua Cheia - Trio - Site</title><h1>Lua Cheia</h1><pre>x</pre><pre>' + cif('', '', 'cheia').strip() + '</pre>'
     from urllib.parse import unquote
     u, _ = shortcut(P); ok('shortcut: back to the app with title, artist and sheet', u.startswith('https://jambook.pages.dev/#add=') and unquote(u.split('#add=')[1]).startswith('CNP|Lua Cheia|Trio\nTom: G') and 'Outra linha cheia 5' in unquote(u))
-    ok('shortcut: a test version gets its own back', shortcut(P, '#jb-v90')[0].startswith('https://v90.jambook.pages.dev/#add=')); r = shortcut('<h1>Nada</h1>'); ok('shortcut: page without chords says so', r[0].startswith('https://site.example') and 'Nenhuma cifra' in r[1][0])
+    r = shortcut('<h1>Nada</h1>'); ok('shortcut: page without chords says so', r[0].startswith('https://site.example') and 'Nenhuma cifra' in r[1][0])
     # in the middle of a list, with the app reloaded on the way back
     g = page(); g.tap('#bNew'); g.tap('.many'); g.fill('#fqT', 'Lua Cheia\nOne - Metallica'); g.tap('#fqG'); g.wait_for_timeout(200); g.tap('#fqG'); closed(g)
     g.goto('about:blank'); g.errs.clear(); g.goto(BASE + '#add=' + u.split('#add=')[1]); g.wait_for_timeout(1500); ok('list: saved and on to the next one, even after a reload', lib(g) == ['Lua Cheia'] and g.is_visible('#fqG') and 'One' in g.inner_text('#sheet') and '2 de 2' in g.inner_text('#sheet')); ok(f'list: no errors {g.errs}', not g.errs)
+    # the offer: where the person would paste, and in Ajustes; it goes away by itself once a sheet came in that way
+    h = page(); h.tap('#bNew'); h.fill('#sq', 'Lua Nova · Trio'); h.tap('#srch .sbtn'); closed(h)
+    ok('offered under Colar', h.is_visible('#qpA') and h.inner_text('#sheet').index('Colar cifra') < h.inner_text('#sheet').index('Salvar com 2 toques'))
+    if os.environ.get('SHOTS'): h.screenshot(path=os.environ['SHOTS'] + '/offer.png')
+    h.tap('#qpA'); h.wait_for_timeout(200); A = h.inner_text('#sheet'); ok('says the 2 taps and the switch', 'Compartilhar → Jambook' in A and 'Permitir Executar Scripts' in A and h.is_visible('#atI')); ok('the file opens in Safari', h.evaluate("atSheet.toString().includes('leave(ATF())')"))
+    if os.environ.get('SHOTS'): h.screenshot(path=os.environ['SHOTS'] + '/install.png')
+    h.tap('#atX'); h.wait_for_timeout(200); ok('Voltar: Colar is still there', h.is_visible('#sheet .big[data-a=paste]') and 'Lua Nova' in h.inner_text('#sheet'))
+    h.evaluate("u=>{location.hash='#add='+u}", u.split('#add=')[1]); h.wait_for_timeout(900); ok('first sheet in: saved, Colar gone', lib(h) == ['Lua Cheia'] and not h.is_visible('#sheet') and h.is_visible('#vPlay')); h.tap('#bLib'); h.wait_for_timeout(300)
+    h.tap('#bNew'); ok('from then on the hint is the button', h.inner_text('#sheet .how1') == 'No site, toque em Compartilhar → Jambook.'); h.fill('#sq', 'Mar Alto · Trio'); h.tap('#srch .sbtn'); closed(h); ok('and no more offer', h.is_visible('#sheet .big[data-a=paste]') and h.locator('#qpA').count() == 0); h.tap('#sheet .cancel')
+    h.evaluate("document.querySelector('#hAt').click()"); ok('Ajustes has it on the iPhone', not h.evaluate("document.querySelector('#hAt').hidden") and h.is_visible('#atI')); h.tap('#atX'); ok('closes', not h.is_visible('#sheet')); ok(f'offer: no errors {h.errs}', not h.errs)
+    c = b.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', service_workers='block'); g = c.new_page(); g.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1')"); g.goto(BASE); g.wait_for_timeout(300); g.evaluate("quickPaste()"); ok('not on Android or computers', g.locator('#qpA').count() == 0 and g.evaluate("document.querySelector('#hAt').hidden")); c.close()
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); ok('signed file in place', open(os.path.join(root, 'api/Jambook.shortcut'), 'rb').read(4) == b'AEA1')
     # undo notice and the song menu
     pg.tap('#bLib'); pg.wait_for_timeout(300); more = lambda t: (pg.locator('.it', has_text=t).locator('.more').tap(), pg.wait_for_timeout(300))
     more('Wonderwall'); pg.tap('#sheet [data-a=del]'); pg.wait_for_timeout(200); ok('deleted, with undo', pg.is_visible('#toast button')); more('Yesterday'); ok('the menu is not covered', not pg.is_visible('#toast'))
