@@ -36,8 +36,8 @@ with sync_playwright() as p:
     ok('tap searches title + artist', len(pg.context.pages) == np + 1 and 'Hard%20as%20a%20Rock%20AC%2FDC%20cifra' in pg.evaluate("SEARCH('Hard as a Rock · AC/DC')") and 'Hard as a Rock · AC/DC' in pg.evaluate("localStorage.getItem('jb.pend')"))
     [x.close() for x in pg.context.pages if x != pg]; pg.bring_to_front(); pg.wait_for_timeout(600)  # the new tab was in front, which freezes animations here
     pg.evaluate("closeSheet();takeText('G        D\\nPoeira na estrada velha\\nEm       C\\nRadio no talo e chapeu\\nG        D\\nCaminhao na serra\\nEm       C\\nVem comigo agora\\nG        D\\nFim da linha aqui')"); pg.wait_for_timeout(400)
-    ok('name question comes filled in', pg.is_visible('#nmT') and pg.input_value('#nmT') == 'Hard as a Rock' and pg.input_value('#nmA') == 'AC/DC')
-    pg.click('#nmf button[type=submit]'); pg.wait_for_timeout(500); pg.evaluate("closeSheet()")
+    ok('untitled sheet takes the searched name, no question', not pg.is_visible('#nmT') and pg.inner_text('#pT') == 'Hard as a Rock' and 'AC/DC' in pg.inner_text('#pA'))
+    pg.evaluate("closeSheet()")
     # library box
     pg.click('#bLib'); pg.wait_for_timeout(300); pg.click('#q'); pg.fill('#q', 'hard'); pg.wait_for_timeout(300)
     t = pg.locator('#list li.sgl').all_inner_texts(); ok('library: suggestions without the saved one', 0 < len(t) <= 4 and not any('Hard as a Rock' in x for x in t) and pg.locator('#list li.web').count() == 1)

@@ -205,10 +205,11 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
 - **Testado pelo dono no iPhone com o app instalado (28/12/2026)**: as duas músicas da lista abriram na janela, "Colar cifra" funcionou na volta e nenhuma aba ficou no Safari. Os testes automáticos só simulam a janela: mudança aqui pede novo teste num iPhone. Se falhar, `IAB=false` volta ao comportamento da v88.
 
-## v90: menos toques para adicionar uma música (em teste)
-- O dono contou o caminho como nada fácil. Domínio público e cifras copiadas de sites: descartados.
-- **Caixa da biblioteca = caminho curto** (`libGo()`): "Buscar ou adicionar música"; toque no nome (ou Buscar do teclado, se nada na biblioteca bate) vai direto para a cifra. Só quem nunca adicionou nada passa antes pela folha Nova música, que ensina a copiar. Ordenar virou um botão pequeno com ícone (`#sort`, ainda um select).
-- Endereço direto na janela do iPhone leva `#:~:text=Tom%3A`: a página abre já na cifra, sem rolar, e o ✕ não some. **Falta o dono confirmar no iPhone.**
-- Aviso com "Desfazer" sai da frente do menu ⋯ (`tPark()`) e volta quando o menu fecha (`closeSheet()`).
-- **A cifra volta sozinha** (dono confirmou no iPhone, 29/12/2026: a janela fechou e abriu a música): na janela por cima do app, ir para um endereço do app fecha a janela e entrega `#add=…`. O atalho "Jambook" no Compartilhar faz isso (`docs/atalho-iphone.md`). Falta: o dono montar o atalho e testar; depois oferecer "Instalar" no app com o link do iCloud e trocar a dica.
-- Antes de publicar: tirar `#tVolta` de `index.html` e apagar o branch `volta` (perguntar ao dono).
+## v90: pesquisou, tocou, abriu (em teste)
+- O dono achou o caminho complicado e recusou: domínio público, atalho do iPhone (passos demais) e app na App Store (US$ 99/ano). Copiar ou puxar cifras de sites: nunca.
+- **Música sem cifra dentro** (`{x:'',lk:1}`, `isLk(s)`): tocar no nome já põe a música na biblioteca e abre a cifra no site (`goSearch` → `lkFor`). Tocar nela depois abre o site de novo; na lista leva um ↗. Só guarda o nome. Colar é **opcional** e preenche a mesma entrada (id, setlists), que vira música normal. `LKI` = a que está na tela; `lkScreen()` = Abrir cifra / Colar cifra / Buscar de novo, no lugar da folha de colar.
+- No setlist, Próxima mostra essa tela em vez de sair do app. "Várias músicas" continua como na v87 (não cria música sem cifra).
+- Caixa da biblioteca (`libGo()`): "Buscar ou adicionar música", vai direto, também na primeira vez. Ordenar virou um ícone (`#sort`, ainda um select).
+- Na janela do iPhone o endereço direto leva `#:~:text=Tom%3A`, para abrir já na cifra. **Falta o dono confirmar.**
+- Aviso com "Desfazer" sai da frente do menu ⋯ (`tPark()`) e volta quando ele fecha.
+- Aprendido no iPhone do dono (29/12/2026): na janela por cima do app, ir para um endereço do app fecha a janela e entrega `#add=…`. Um site parceiro poderia mandar a cifra assim, com um toque. O branch `volta` tem só as páginas desse teste: não juntar no main.
