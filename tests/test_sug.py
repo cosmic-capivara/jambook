@@ -42,7 +42,8 @@ with sync_playwright() as p:
     pg.click('#bLib'); pg.wait_for_timeout(300); pg.click('#q'); pg.fill('#q', 'hard'); pg.wait_for_timeout(300)
     t = pg.locator('#list li.sgl').all_inner_texts(); ok('library: suggestions without the saved one', 0 < len(t) <= 4 and not any('Hard as a Rock' in x for x in t) and pg.locator('#list li.web').count() == 1)
     pg.fill('#q', 'tempo per'); pg.wait_for_timeout(200); pg.tap('#list li.sgl button >> nth=0'); pg.wait_for_timeout(300)
-    ok('library suggestion opens the add sheet filled in', pg.input_value('#sq') == 'Tempo Perdido · Legião Urbana')
+    pg.wait_for_timeout(500); ok('library suggestion goes straight to the chords (v90)', len(pg.context.pages) > 1 and not pg.is_visible('#sheet') and pg.evaluate("JSON.parse(localStorage['jb.pend'])[1]") == 'Tempo Perdido · Legião Urbana')
+    pg.bring_to_front(); pg.evaluate("addSheet('Tempo Perdido · Legião Urbana')"); ok('the add sheet can open filled in', pg.input_value('#sq') == 'Tempo Perdido · Legião Urbana')
     # sheet stays above the keyboard
     pg.wait_for_timeout(700)  # opening animation
     pg.evaluate("Object.defineProperty(visualViewport,'height',{value:430,configurable:true});visualViewport.dispatchEvent(new Event('resize'))"); pg.wait_for_timeout(100)

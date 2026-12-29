@@ -21,7 +21,7 @@ with sync_playwright() as p:
     restart = lambda pg: (pg.evaluate('delete document.hidden'), pg.reload(), pg.wait_for_timeout(1300))  # without the fake 'visible', which a real page does not have while it unloads
     paste = lambda pg, t: (pg.evaluate("t=>{navigator.clipboard.readText=()=>Promise.resolve(t)}", t), pg.tap('#sheet .big[data-a=paste]'), pg.wait_for_timeout(600))
     pg = page(); pg.tap('#bNew'); pg.fill('#sq', 'Lua Nova · Trio'); pg.tap('#srch .sbtn'); u = closed(pg)
-    ok('search opens the page of the song in one window and the app stays', len(u) == 1 and u[0].endswith('cifraclub.com.br/trio/lua-nova/') and pg.url.startswith(BASE))
+    ok('search opens the page of the song in one window and the app stays', len(u) == 1 and u[0].split('#')[0].endswith('cifraclub.com.br/trio/lua-nova/') and pg.url.startswith(BASE))
     ok('Colar is already there, with the name', pg.is_visible('#sheet .big[data-a=paste]') and 'Lua Nova' in pg.inner_text('#sheet'))
     paste(pg, cif('', '', 'nova')); ok('pasted: opens with the searched name', pg.is_visible('#vPlay') and pg.inner_text('#pT') == 'Lua Nova' and not pg.is_visible('#sheet'))
     vis(pg, True); vis(pg, False); pg.wait_for_timeout(700); ok('leaving the app later does not bring Colar back', not pg.is_visible('#sheet'))
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.tap('#sheet .cancel'); pg.tap('#bNew'); pg.fill('#sq', 'Mar Alto · Trio'); pg.tap('#srch .sbtn'); closed(pg); restart(pg); ok('when iOS restarts the app: same button', pg.is_visible('#sheet .big[data-a=paste]') and 'Mar Alto' in pg.inner_text('#sheet')); pg.tap('#sheet .cancel'); restart(pg); ok('cancelled: a restart does not bring it back', not pg.is_visible('#sheet')); ok('no errors', not pg.errs)
     # list of songs, one of them only tab
     pg = page(); pg.tap('#bNew'); pg.tap('.many'); pg.fill('#fqT', 'Tempo Perdido\nWonderwall - Oasis\nOne - Metallica'); pg.tap('#fqG'); pg.wait_for_timeout(200); n = 0
-    pg.tap('#fqG'); u = closed(pg); n += len(u); ok('list: the song itself, by its address', len(u) == 1 and u[0].endswith('/legiao-urbana/tempo-perdido/')); paste(pg, cif('Serra', 'Trio', 'serra')); ok('list: next name after pasting', 'Wonderwall' in pg.inner_text('#sheet') and pg.is_visible('#fqG')); ok('list: nothing pending between songs', pg.evaluate("localStorage.getItem('jb.pend')") is None)
+    pg.tap('#fqG'); u = closed(pg); n += len(u); ok('list: the song itself, by its address', len(u) == 1 and u[0].split('#')[0].endswith('/legiao-urbana/tempo-perdido/')); paste(pg, cif('Serra', 'Trio', 'serra')); ok('list: next name after pasting', 'Wonderwall' in pg.inner_text('#sheet') and pg.is_visible('#fqG')); ok('list: nothing pending between songs', pg.evaluate("localStorage.getItem('jb.pend')") is None)
     pg.tap('#fqG'); n += len(closed(pg)); paste(pg, TAB); ok('list: tab only asks', pg.is_visible('#simG')); pg.tap('#simG'); u = closed(pg); n += len(u)
     ok('list: simplified version in a window too', len(u) == 1 and u[0].endswith('/trio/riacho/simplificada.html') and 'Colar versão simplificada' in pg.inner_text('#sheet'))
     paste(pg, cif('Riacho', 'Trio', 'riacho')); ok('list: replaced and on to the last one', 'One' in pg.inner_text('#sheet') and pg.is_visible('#fqG'))

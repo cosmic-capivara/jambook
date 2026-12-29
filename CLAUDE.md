@@ -205,5 +205,9 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - O iOS pode não avisar que a janela fechou: a folha "Colar cifra" é posta na tela 350 ms depois de sair, e `jb.pend` fica guardado até colar ou cancelar (o iOS pode reiniciar o app).
 - **Testado pelo dono no iPhone com o app instalado (28/12/2026)**: as duas músicas da lista abriram na janela, "Colar cifra" funcionou na volta e nenhuma aba ficou no Safari. Os testes automáticos só simulam a janela: mudança aqui pede novo teste num iPhone. Se falhar, `IAB=false` volta ao comportamento da v88.
 
-## Próxima versão (v90): pedidos do dono ainda por fazer
-- **Aviso por cima do menu da música** (visto no vídeo de 28/12/2026, o dono pediu para arrumar): logo depois de apagar uma música, o aviso "excluída · Desfazer" (`#toast`) fica por cima do botão "Excluir música" do menu ⋯ de outra música (`sheet(id)`). O menu precisa ficar livre **sem perder o "Desfazer"**: a pessoa ainda tem de conseguir voltar atrás depois de fechar o menu. Ver também as outras folhas; `addSheet()` já esconde o aviso ao abrir.
+## v90: menos toques para adicionar uma música (em teste)
+- O dono contou o caminho como nada fácil. Domínio público e cifras copiadas de sites: descartados.
+- **Caixa da biblioteca = caminho curto** (`libGo()`): "Buscar ou adicionar música"; toque no nome (ou Buscar do teclado, se nada na biblioteca bate) vai direto para a cifra. Só quem nunca adicionou nada passa antes pela folha Nova música, que ensina a copiar. Ordenar virou um botão pequeno com ícone (`#sort`, ainda um select).
+- Endereço direto na janela do iPhone leva `#:~:text=Tom%3A`: a página abre já na cifra, sem rolar, e o ✕ não some. **Falta o dono confirmar no iPhone.**
+- Aviso com "Desfazer" sai da frente do menu ⋯ (`tPark()`) e volta quando o menu fecha (`closeSheet()`).
+- **Experimento "volta sozinha"**: botão `#tVolta` em Ajustes, só no endereço de teste, abre `volta.html` (só no branch `volta`, outro endereço) que depois de 4 s vai para `/#add=…` do app. Se o iPhone fechar a janela e abrir a música, um atalho no Compartilhar (roda dentro dessa janela, segundo a Apple) pode mandar a cifra sem copiar, sem ✕ e sem colar. **Tirar o botão antes de publicar.**
