@@ -16,7 +16,7 @@ def vis(pg, hidden):
     pg.evaluate("h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", hidden)
 def ctx(b, ua, perms, standalone=False):
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale='pt-BR', has_touch=True)
-    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     if standalone: c.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
     if perms: c.grant_permissions(perms, origin=BASE.rstrip('/'))
     return c
@@ -138,7 +138,7 @@ with sync_playwright() as p:
         tag = 'ios app' if sa else 'ios safari'
         pg.click('#bNew'); pg.wait_for_timeout(200)
         t = pg.inner_text('#sheet')
-        ok(tag + ' add sheet: paste button', pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
+        ok(tag + ' add sheet: copy-all, back + Colar, paste button', 'COPIAR TODA A CIFRA' in t and ('feche no ✕' if sa else 'volte aqui') in pg.inner_text('#sheet p.how1') and pg.locator('#sheet button[data-a=paste]').count() == 1 and 'JAMBOOK' not in t and 'atalho' not in t.lower())
         if not sa: pg.screenshot(path='/tmp/f_ios_add.png')
         pg.fill('#sq', 'noite de viola')  # an empty box is not a search (v90): coming back changes nothing
         vis(pg, True); pg.wait_for_timeout(3100); vis(pg, False); pg.wait_for_timeout(600)

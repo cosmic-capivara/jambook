@@ -33,7 +33,7 @@ with sync_playwright() as p:
         c = b.new_context(user_agent=ua, viewport={'width': w, 'height': 780}, locale=locale, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block')
         c.grant_permissions(list(perms), origin=BASE.rstrip('/'))
         c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
-        if not new: c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
+        if not new: c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
         if songs is not None: c.add_init_script("if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps({'songs': songs, 'lists': [], 'vl': 'all', 'v83': 1})))
         if init: c.add_init_script(init)
         pg = c.new_page(); pg.errs = []; pg.pops = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); c.on('page', lambda q: pg.pops.append(q))

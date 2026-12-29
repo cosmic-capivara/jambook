@@ -13,7 +13,7 @@ res = []
 def ok(n, c): res.append(('OK ' if c else 'FAIL ') + n)
 def ctx(b, ua, standalone=False, locale='pt-BR'):
     c = b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, locale=locale, has_touch=True)
-    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('jb.cov','1');localStorage.setItem('jb.inst','1');localStorage.setItem('jb.onb','1')}catch(e){}")
     if standalone: c.add_init_script(STANDALONE)
     c.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE.rstrip('/'))
     return c
@@ -49,11 +49,10 @@ with sync_playwright() as p:
         c = ctx(b, ua, standalone=sa, locale='en-US'); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(300)
         pg.click('#bNew'); pg.wait_for_timeout(200); t1 = pg.inner_text('#sheet')
-        pg.evaluate("howSheet('x')"); t1 = pg.inner_text('#sheet')  # said in the choice, on the first search (v90); Share only exists on iPhone
-        ok(tag + ' -> select all + copy, nothing else', 'select all' in t1 and ('Share' in t1) == ('ios' in tag) and pg.locator('#sheet [data-a=other]').count() == 0)
+        ok(tag + ' -> select all + copy, nothing else', 'Copy' in t1 and 'Share' not in t1 and pg.locator('#sheet [data-a=other]').count() == 0)
         res.append(tag + ' errors: ' + json.dumps(errs)); c.close()
     c = ctx(b, AND, standalone=True); pg = c.new_page(); pg.goto(BASE); pg.wait_for_timeout(300)
-    pg.evaluate("howSheet('x')"); ok('pt android app keeps the site copy-all step', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet'))
+    pg.click('#bNew'); ok('pt android app keeps the site copy-all step', 'COPIAR TODA A CIFRA' in pg.inner_text('#sheet'))
     # a long shared page dump still fits in the share URL and is cropped
     dump = '\n'.join(['Menu', 'Login', 'Top tabs', 'CHUVA NO TELHADO CHORDS by Outra Banda'] + ['Ad %d' % i for i in range(30)] + [PRE] * 4 + ['Related tabs', 'Privacy Policy', 'Terms'] + ['Footer link %d' % i for i in range(30)])
     pg.goto(BASE + '?sx=' + urllib.parse.quote(dump)); pg.wait_for_timeout(1000)

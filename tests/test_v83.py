@@ -15,7 +15,7 @@ def page(b, ua=AND, init='', url='', state=None, seen=True, locale='pt-BR'):
     c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 780}, locale=locale, has_touch=True, is_mobile=True, service_workers='block')
     c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
     pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)))
-    if seen: pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');localStorage.setItem('jb.inst','1')")
+    if seen: pg.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1')")
     if state: pg.add_init_script("if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(state)))
     if init: pg.add_init_script(init)
     pg.goto(BASE + url); pg.wait_for_timeout(500); return pg
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     up(json.dumps({'v': 83, 'songs': [full], 'lists': []}).encode()); ok('every adjustment of a song comes back from the backup', pg.evaluate("JSON.parse(localStorage['cifras.v1']).songs.find(s=>s.id==='z9')") == full)
     pg.evaluate("window.__same=1;scrollTo(0,9999)"); y0 = pg.evaluate('scrollY'); V = lambda: pg.evaluate("document.getElementById('vHelp').textContent"); al = lambda: pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>!e.closest('#list,#song,#sheet,script,style')).flatMap(e=>[...e.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim()).map(n=>n.nodeValue.trim()).concat(['placeholder','aria-label'].map(a=>e.getAttribute(a)).filter(Boolean)))")
     pt0 = al(); pick('lang', 'en'); t = V(); ok('language changes on the spot, same tab, no reload', 'Restore backup' in t and 'Nothing is deleted' in t and 'Appearance' in t and pg.inner_text('#lgV') == 'English' and pg.evaluate('window.__same') == 1 and pg.is_visible('#vHelp') and abs(pg.evaluate('scrollY') - y0) < 60)
-    ok('header, tabs and library too', pg.inner_text('#bNew') == '+ New' and 'Tuner' in pg.inner_text('#tabs') and pg.evaluate("document.getElementById('q').placeholder") == 'Search or add a song' and 'Install the app' in pg.evaluate("document.querySelector('.instapp').textContent") and pg.evaluate("document.documentElement.lang") == 'en')
+    ok('header, tabs and library too', pg.inner_text('#bNew') == '+ New' and 'Tuner' in pg.inner_text('#tabs') and pg.evaluate("document.getElementById('q').placeholder") == 'Search or add' and 'Install the app' in pg.evaluate("document.querySelector('.instapp').textContent") and pg.evaluate("document.documentElement.lang") == 'en')
     for l in ('ja', 'de', 'es', 'zh'): pick('lang', l)
     ok('through other languages', '备份' in V()); pg.tap('#tabs [data-v=vMetro]'); pg.wait_for_timeout(300); zh = pg.inner_text('#metroBox'); pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(300); pick('lang', 'pt'); pt1 = al()
     pg.tap('#tabs [data-v=vMetro]'); pg.wait_for_timeout(300); ok('tools follow the language', 'Iniciar' in pg.inner_text('#metroBox') and 'Iniciar' not in zh); pg.tap('#tabs [data-v=vHelp]'); pg.wait_for_timeout(300)
@@ -132,11 +132,11 @@ with sync_playwright() as p:
     def trip(ua, loc, tz, lib=True, langs=None):
         c = b.new_context(user_agent=ua, viewport={'width': 390, 'height': 800}, locale=loc, timezone_id=tz, has_touch=True, is_mobile=True, service_workers='block'); seen = []
         c.route(lambda u: not u.startswith(BASE), lambda r: ('fonts.g' in r.request.url or seen.append(r.request.url), r.fulfill(body='x', content_type='text/html'))[1])
-        g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
+        g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e))); g.add_init_script("localStorage.setItem('jb.onb','1');localStorage.setItem('jb.inst','1');sessionStorage.setItem('jb.cov','1')" + (f";Object.defineProperty(navigator,'languages',{{get:()=>{json.dumps(langs)}}})" if langs else '')); g.goto(BASE); g.wait_for_timeout(400); return g, seen
     CCU = 'https://www.cifraclub.com.br/'
-    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.evaluate("localStorage.removeItem('jb.how')"); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
-    ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('#sheet .sub') and 'hold your finger' in g.inner_text('#sheet .sub'))
-    g.tap('#sheet .big[data-k=c]'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
+    g, seen = trip(AND, 'en-US', 'America/Sao_Paulo'); g.tap('#q'); g.fill('#q', 'lovesong'); g.wait_for_timeout(300); g.tap('#list li.sgl button >> nth=0'); g.wait_for_timeout(500)
+    ok('chosen song: no keyboard over the instructions', g.evaluate("document.activeElement.id") not in ('sq', 'q') and 'COPIAR TODA A CIFRA' in g.inner_text('.how1') and 'hold your finger' in g.inner_text('.how1'))
+    g.tap('#srch .sbtn'); g.wait_for_timeout(700); ok(f'Android in English, in Brazil: straight to the song {seen}', seen[:1] == [CCU + 'the-cure/lovesong/'])
     [x.close() for x in g.context.pages if x != g]; seen.clear(); g.evaluate("lastQ='Lovesong · The Cure';quickPaste()"); g.wait_for_timeout(200); g.tap('#qpR'); g.wait_for_timeout(700)
     ok('search again goes through the search, Brazilian site', 'duckduckgo' in seen[0] and 'cifraclub' in seen[0]); ok('trip: no errors', not g.errs)
     D = lambda q: g.evaluate('q=>directUrl(q)', q)

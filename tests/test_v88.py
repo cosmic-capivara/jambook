@@ -28,7 +28,7 @@ with sync_playwright() as p:
         c = b.new_context(user_agent=ua, viewport={'width': w, 'height': 844}, locale=locale, timezone_id='America/Sao_Paulo' if locale == 'pt-BR' else 'Europe/Berlin', color_scheme=theme, has_touch=True, is_mobile=True, service_workers='block')
         c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html'))
         st = {'songs': [{'id': 'a', 't': 'Barco de Papel', 'a': 'Trio', 'x': GOOD, 'tr': 0}, {'id': 'r', 't': 'Tablada', 'a': 'Trio', 'x': TAB, 'tr': 0}], 'lists': [], 'vl': 'all', 'v83': 1}
-        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb','jb.nfb','jb.nsup'])localStorage.setItem(k,'1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c');if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(st)))
+        c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb','jb.nfb','jb.nsup'])localStorage.setItem(k,'1');if(!localStorage['cifras.v1'])localStorage['cifras.v1']=" + json.dumps(json.dumps(st)))
         pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(500); return pg
     # contrast between the border of a field and the sheet behind it, sizes, nothing past the screen
     LOOK = '''()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),rgb=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);return[...cv.getImageData(0,0,1,1).data].slice(0,3)},
@@ -78,7 +78,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
     c = b.new_context(user_agent=AND, viewport={'width': 390, 'height': 844}, locale='pt-BR', timezone_id='America/Sao_Paulo', has_touch=True, is_mobile=True, service_workers='block')
-    c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html')); c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');localStorage.getItem('jb.how')||localStorage.setItem('jb.how','c')")
+    c.route(lambda u: not u.startswith(BASE), lambda r: r.fulfill(body='x', content_type='text/html')); c.add_init_script("sessionStorage.setItem('jb.cov','1');for(const k of['jb.inst','jb.onb'])localStorage.setItem(k,'1');")
     # a phone keyboard: the visible part shrinks and the page is pushed up, as on the iPhone
     c.add_init_script("{const V=visualViewport;let h=0,o=0;Object.defineProperty(V,'height',{get:()=>h||innerHeight});Object.defineProperty(V,'offsetTop',{get:()=>o});window.kb=(H,O)=>{h=H;o=O;V.dispatchEvent(new Event('resize'))}}")
     pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(400)

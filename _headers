@@ -4,7 +4,3 @@
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
-/api/*.shortcut
-  Content-Type: application/octet-stream
-  Content-Disposition: attachment
-  Cache-Control: no-cache
