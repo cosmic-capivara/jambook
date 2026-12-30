@@ -24,7 +24,7 @@ Jambook is a free, ad-free chord-sheet organizer for guitar players: people save
 
 - **Block-scoped script** `{ … }`: `const`s are not on `window` (tests can't read them), but `function` declarations are.
 - **The app defines `function open(s)`**, which shadows `window.open`. Open new tabs with a temporary `<a target=_blank>` click (see `goSearch` / `openUrl`), never `window.open`.
-- **State** lives in `localStorage['cifras.v1']` (`S.songs`, `S.lists`, `S.vl`, …) via `save()`. Small flags use their own keys: `jb.onb` (tour seen), `jb.inst` (install guide seen), `jb.nfb` / `jb.nsup` (nudges), `jb.fbc` (feedback contact), `jb.pend` (pending add), `jb.clipno` (clipboard already offered).
+- **State** lives in `localStorage['cifras.v1']` (`S.songs`, `S.lists`, `S.vl`, …) via `save()`. Small flags use their own keys: `jb.onb` (tour seen), `jb.inst` (install guide seen), `jb.nud` (when the reminder may show again, v91; `jb.nfb` / `jb.nsup` are the old one-time flags), `jb.fbc` (feedback contact), `jb.pend` (pending add), `jb.clipno` (clipboard already offered).
 - **i18n**: `T('pt string')` looks up `DICT[lang]`, falls back to English, then Portuguese. Every new UI string needs at least `en` and `es` entries (insert into the `"en": {` and `"es": {` objects). Static HTML text is translated by `i18nDom`.
 - **Platform**: `IOS`, `AND` and `STD` (installed app). They only change step 3 of the add sheet (iPhone: "Volte aqui e toque em Colar"; others: "A música entra sozinha") and how the search opens.
 - **Adding a song** (the core flow):
@@ -218,3 +218,9 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - **Testado e retirado a pedido do dono, não trazer de volta sem ele pedir:** atalho do iPhone no Compartilhar (commits 782e8f1 a bd70d3b: instalar, ligar uma chave nos Ajustes e, a cada música, rolar uns dez itens até o fim da lista; o app não tem como saber se está instalado); música que entra na biblioteca sem cifra e só abre o site (027739d); montar o atalho à mão; pacote de domínio público. `#add=` continua funcionando para quem já tem um atalho antigo.
 - **Puxar a cifra pelo servidor (colar link, Worker):** avaliado em 29/12/2026 e não feito. O site recusa acesso automático (403 em todas as páginas testadas); só daria disfarçando o robô de pessoa, o que não fazemos. Só com autorização do site. O "busquei, toquei, abriu" de verdade depende de um app na App Store (US$ 99/ano), adiado.
 - O branch `volta` é só de teste: não juntar no main.
+
+## v91: um lembrete só, de vez em quando (em teste)
+- Ideia do dono (30/12/2026, como o Gmail faz): sugestão e apoio no mesmo cartão (`nudge()`), no topo da biblioteca, com dois botões iguais e "Agora não". Antes eram dois cartões, e cada um aparecia uma única vez.
+- Aparece com 5 músicas ou mais. Volta 60 dias depois de "Agora não"; 180 dias depois de mandar uma mensagem ou abrir o Apoie, por qualquer caminho (`nudIn()`). Quem já tinha respondido aos cartões antigos espera 60 dias.
+- Nunca por cima da tela, nem tocando, nem buscando, nem numa setlist. O convite para instalar vem antes.
+- `?lembrete` no endereço mostra o cartão na hora, para conferir.
