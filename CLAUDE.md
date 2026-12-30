@@ -219,7 +219,7 @@ Also run `node --check` on the extracted `<script>` after editing `index.html`. 
 - **Puxar a cifra pelo servidor (colar link, Worker):** avaliado em 29/12/2026 e não feito. O site recusa acesso automático (403 em todas as páginas testadas); só daria disfarçando o robô de pessoa, o que não fazemos. Só com autorização do site. O "busquei, toquei, abriu" de verdade depende de um app na App Store (US$ 99/ano), adiado.
 - O branch `volta` é só de teste: não juntar no main.
 
-## v91: um lembrete só, de vez em quando (em teste)
+## v91: um lembrete só, de vez em quando
 - Ideia do dono (30/12/2026, como o Gmail faz): sugestão e apoio no mesmo cartão (`nudge()`), no topo da biblioteca, com dois botões iguais e "Agora não". Antes eram dois cartões, e cada um aparecia uma única vez.
 - Aparece com 5 músicas ou mais. Volta 60 dias depois de "Agora não"; 180 dias depois de mandar uma mensagem ou abrir o Apoie, por qualquer caminho (`nudIn()`). Quem já tinha respondido aos cartões antigos espera 60 dias.
 - Nunca por cima da tela, nem tocando, nem buscando, nem numa setlist. O convite para instalar vem antes.
